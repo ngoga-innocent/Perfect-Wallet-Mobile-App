@@ -1,40 +1,90 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   ActivityIndicator,
   Alert,
+  RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import { Calendar, DateData } from "react-native-calendars";
+import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   FinancialReminder,
+  useCompleteFinancialReminderMutation,
   useDeleteFinancialReminderMutation,
+  useGetFinancialReminderQuery,
   useGetFinancialRemindersQuery,
+  useReopenFinancialReminderMutation,
 } from "@/api/financialReminderApi";
 import AppHeader from "@/components/ui/Header/AppHeader";
 import FinancialReminderModal from "@/components/financial-calendar/FinancialReminderModal";
-import { router } from "expo-router";
 import FinancialReminderDetailsModal from "@/components/financial-calendar/FinancialReminderDetailModal";
 import AppLoader from "@/components/ui/Loader/AppLoader";
+import { useTheme } from "@/hooks/use-theme";
+import { scheduleReminderLocalNotifications } from "@/utils/reminderNotifications";
 
-const PRIMARY = "#10644D";
-const GOLD = "#F5C542";
+const PAGE_SIZE = 100;
+
+type FilterKey = "all" | "overdue" | "upcoming" | "completed";
+
+const FILTERS: { key: FilterKey; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "overdue", label: "Overdue" },
+  { key: "upcoming", label: "Upcoming" },
+  { key: "completed", label: "Completed" },
+];
+
+type BadgeTone = "overdue" | "today" | "upcoming" | "completed";
+
+function getBadge(reminder: FinancialReminder): {
+  label: string;
+  tone: BadgeTone;
+} {
+  if (reminder.status === "completed") {
+    return { label: "Completed", tone: "completed" };
+  }
+
+  if (reminder.is_overdue) {
+    return { label: `Overdue · ${reminder.days_overdue}d`, tone: "overdue" };
+  }
+
+  if (reminder.days_until_due <= 0) {
+    return { label: "Due today", tone: "today" };
+  }
+
+  if (reminder.days_until_due === 1) {
+    return { label: "Due tomorrow", tone: "upcoming" };
+  }
+
+  return {
+    label: `Due in ${reminder.days_until_due}d`,
+    tone: "upcoming",
+  };
+}
 
 export default function FinancialCalendarScreen() {
-  const {
-    data: Datareminders,
-    isLoading,
-    isFetching,
-    refetch,
-  } = useGetFinancialRemindersQuery();
+  const theme = useTheme();
+  const styles = createStyles(theme);
+  const inset = useSafeAreaInsets();
+  const { reminderId } = useLocalSearchParams<{ reminderId?: string }>();
+
+  const [page, setPage] = useState(1);
+
+  const { data, isLoading, isFetching, refetch } =
+    useGetFinancialRemindersQuery({ page, pageSize: PAGE_SIZE });
 
   const [deleteFinancialReminder] = useDeleteFinancialReminderMutation();
+  const [completeFinancialReminder, { isLoading: isCompleting }] =
+    useCompleteFinancialReminderMutation();
+  const [reopenFinancialReminder, { isLoading: isReopening }] =
+    useReopenFinancialReminderMutation();
+
   function getTodayDateString() {
     const today = new Date();
 
@@ -44,10 +94,23 @@ export default function FinancialCalendarScreen() {
 
     return `${year}-${month}-${day}`;
   }
+
   const today = getTodayDateString();
-  const reminders = Datareminders?.results ?? [];
+
+  const reminders = useMemo(
+    () => data?.results ?? [],
+    [data?.results],
+  );
 
   const [selectedDate, setSelectedDate] = useState<string | null>(today);
+
+  const [visibleMonth, setVisibleMonth] = useState(() => {
+    const now = new Date();
+
+    return { year: now.getFullYear(), month: now.getMonth() + 1 };
+  });
+
+  const [filter, setFilter] = useState<FilterKey>("all");
 
   const [modalVisible, setModalVisible] = useState(false);
 
@@ -59,40 +122,126 @@ export default function FinancialCalendarScreen() {
   const [selectedReminder, setSelectedReminder] =
     useState<FinancialReminder | null>(null);
 
+  const lastDeepLinkId = useRef<string | null>(null);
+
+  const deepLinkId = reminderId ? Number(reminderId) : 0;
+
+  // Fall back to fetching the reminder directly when it is not in the loaded
+  // list (for example an old overdue item beyond the first page).
+  const reminderInList = deepLinkId
+    ? reminders.find((reminder) => reminder.id === deepLinkId)
+    : undefined;
+
+  const { data: reminderById } = useGetFinancialReminderQuery(deepLinkId, {
+    skip: !deepLinkId || Boolean(reminderInList),
+  });
+
   /**
-   * Create calendar marks.
+   * Rebuild the device-local notification plan whenever the reminder set
+   * changes (initial load, refresh, create, edit, complete, ...).
+   */
+  useEffect(() => {
+    if (!data) {
+      return;
+    }
+
+    scheduleReminderLocalNotifications(data.results);
+  }, [data]);
+
+  /**
+   * Open a specific reminder when the user tapped a push notification.
+   */
+  useEffect(() => {
+    if (!reminderId) {
+      return;
+    }
+
+    // Only react once per reminder id, but still handle a *different*
+    // reminder when the user taps another notification later.
+    if (lastDeepLinkId.current === reminderId) {
+      return;
+    }
+
+    const found =
+      reminders.find((reminder) => reminder.id === Number(reminderId)) ??
+      reminderById;
+
+    if (!found) {
+      return;
+    }
+
+    lastDeepLinkId.current = reminderId;
+
+    // Defer the state updates so the deep link is applied after the current
+    // render settles instead of synchronously inside the effect.
+    const timer = setTimeout(() => {
+      setSelectedDate(found.payment_date);
+      setSelectedReminder(found);
+      setDetailsVisible(true);
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, [reminderId, reminders, reminderById]);
+
+  /**
+   * Create calendar marks. Overdue dates win over upcoming, which win over
+   * completed-only dates.
    */
   const markedDates = useMemo(() => {
-    const marks: Record<string, any> = {};
+    const meta: Record<
+      string,
+      { hasOverdue: boolean; hasPending: boolean }
+    > = {};
 
-    reminders.forEach((reminder: FinancialReminder) => {
+    reminders.forEach((reminder) => {
       if (!reminder.payment_date) {
         return;
       }
 
-      marks[reminder.payment_date] = {
-        ...(marks[reminder.payment_date] || {}),
+      const entry = meta[reminder.payment_date] ?? {
+        hasOverdue: false,
+        hasPending: false,
+      };
+
+      if (reminder.status === "pending" && reminder.is_overdue) {
+        entry.hasOverdue = true;
+      } else if (reminder.status === "pending") {
+        entry.hasPending = true;
+      }
+
+      meta[reminder.payment_date] = entry;
+    });
+
+    const marks: Record<string, any> = {};
+
+    Object.entries(meta).forEach(([date, entry]) => {
+      marks[date] = {
         marked: true,
-        dotColor: PRIMARY,
+        dotColor: entry.hasOverdue
+          ? theme.danger
+          : entry.hasPending
+            ? theme.highlight
+            : theme.textLight,
       };
     });
 
-    /**
-     * Selected date.
-     *
-     * Keep the existing dot when the selected date
-     * already contains reminders.
-     */
     if (selectedDate) {
       marks[selectedDate] = {
         ...(marks[selectedDate] || {}),
         selected: true,
-        selectedColor: PRIMARY,
+        selectedColor: theme.primary,
       };
     }
 
     return marks;
-  }, [reminders, selectedDate]);
+  }, [
+    reminders,
+    selectedDate,
+    theme.danger,
+    theme.highlight,
+    theme.primary,
+    theme.textLight,
+  ]);
 
   /**
    * Reminders belonging to the currently selected date.
@@ -103,39 +252,146 @@ export default function FinancialCalendarScreen() {
     }
 
     return reminders.filter(
-      (reminder: FinancialReminder) => reminder.payment_date === selectedDate,
+      (reminder) => reminder.payment_date === selectedDate,
     );
   }, [reminders, selectedDate]);
 
   /**
-   * User taps a calendar day.
-   *
-   * IMPORTANT:
-   * We do NOT open a modal here.
-   *
-   * We simply select the date and show its reminders.
+   * Month summary: overdue is global (always urgent), the rest is scoped to
+   * the month currently shown on the calendar.
    */
+  const monthStats = useMemo(() => {
+    const prefix = `${visibleMonth.year}-${String(
+      visibleMonth.month,
+    ).padStart(2, "0")}`;
+
+    let overdueCount = 0;
+    let overdueTotal = 0;
+    let dueCount = 0;
+    let dueTotal = 0;
+    let completedCount = 0;
+
+    reminders.forEach((reminder) => {
+      const inMonth = reminder.payment_date.startsWith(prefix);
+
+      if (reminder.status === "pending" && reminder.is_overdue) {
+        overdueCount += 1;
+        overdueTotal += Number(reminder.amount);
+      }
+
+      if (inMonth && reminder.status === "pending") {
+        dueCount += 1;
+        dueTotal += Number(reminder.amount);
+      }
+
+      if (inMonth && reminder.status === "completed") {
+        completedCount += 1;
+      }
+    });
+
+    return {
+      overdueCount,
+      overdueTotal,
+      dueCount,
+      dueTotal,
+      completedCount,
+    };
+  }, [reminders, visibleMonth]);
+
+  /**
+   * The filtered list shown under "All reminders".
+   */
+  const filteredReminders = useMemo(() => {
+    const byDateAsc = (a: FinancialReminder, b: FinancialReminder) =>
+      a.payment_date.localeCompare(b.payment_date);
+
+    const byDateDesc = (a: FinancialReminder, b: FinancialReminder) =>
+      b.payment_date.localeCompare(a.payment_date);
+
+    if (filter === "overdue") {
+      return reminders
+        .filter(
+          (reminder) =>
+            reminder.status === "pending" && reminder.is_overdue,
+        )
+        .sort(byDateAsc);
+    }
+
+    if (filter === "upcoming") {
+      return reminders
+        .filter(
+          (reminder) =>
+            reminder.status === "pending" && !reminder.is_overdue,
+        )
+        .sort(byDateAsc);
+    }
+
+    if (filter === "completed") {
+      return reminders
+        .filter((reminder) => reminder.status === "completed")
+        .sort(byDateDesc);
+    }
+
+    // All: overdue first, then upcoming, then completed.
+    return [...reminders].sort((a, b) => {
+      const rank = (reminder: FinancialReminder) =>
+        reminder.status === "completed" ? 2 : reminder.is_overdue ? 0 : 1;
+
+      const rankA = rank(a);
+      const rankB = rank(b);
+
+      if (rankA !== rankB) {
+        return rankA - rankB;
+      }
+
+      if (rankA === 2) {
+        return byDateDesc(a, b);
+      }
+
+      return byDateAsc(a, b);
+    });
+  }, [reminders, filter]);
+
+  const filterCounts = useMemo(() => {
+    let overdue = 0;
+    let upcoming = 0;
+    let completed = 0;
+
+    reminders.forEach((reminder) => {
+      if (reminder.status === "completed") {
+        completed += 1;
+      } else if (reminder.is_overdue) {
+        overdue += 1;
+      } else {
+        upcoming += 1;
+      }
+    });
+
+    return {
+      all: reminders.length,
+      overdue,
+      upcoming,
+      completed,
+    };
+  }, [reminders]);
+
   const handleDatePress = (day: DateData) => {
     setSelectedDate(day.dateString);
 
-    // Close any previously opened details modal.
     setDetailsVisible(false);
 
-    // Clear selected reminder.
     setSelectedReminder(null);
   };
 
-  /**
-   * User taps a reminder displayed under the calendar.
-   */
+  const handleMonthChange = (month: DateData) => {
+    setVisibleMonth({ year: month.year, month: month.month });
+  };
+
   const handleReminderPress = (reminder: FinancialReminder) => {
     setSelectedReminder(reminder);
     setDetailsVisible(true);
   };
 
-  /**
-   * Open create reminder modal for the selected date.
-   */
   const handleCreateReminder = () => {
     if (!selectedDate) {
       return;
@@ -145,9 +401,6 @@ export default function FinancialCalendarScreen() {
     setModalVisible(true);
   };
 
-  /**
-   * Open edit mode.
-   */
   const handleEditReminder = (reminder: FinancialReminder) => {
     setDetailsVisible(false);
 
@@ -158,9 +411,6 @@ export default function FinancialCalendarScreen() {
     setModalVisible(true);
   };
 
-  /**
-   * Delete reminder.
-   */
   const handleDeleteReminder = (reminder: FinancialReminder) => {
     Alert.alert(
       "Delete reminder",
@@ -180,7 +430,7 @@ export default function FinancialCalendarScreen() {
               setDetailsVisible(false);
               setSelectedReminder(null);
 
-              refetch();
+              setPage(1);
             } catch (error) {
               console.error("Failed to delete financial reminder:", error);
 
@@ -194,56 +444,168 @@ export default function FinancialCalendarScreen() {
       ],
     );
   };
-  const inset = useSafeAreaInsets();
-  // if (isLoading) {
-  //   return (
-  //     <View style={styles.loadingContainer}>
-  //       <ActivityIndicator size="large" color={PRIMARY} />
-  //     </View>
-  //   );
-  // }
+
+  const handleCompleteReminder = async (reminder: FinancialReminder) => {
+    try {
+      const result = await completeFinancialReminder(reminder.id).unwrap();
+
+      if (result.next_occurrence) {
+        Alert.alert(
+          "Reminder completed",
+          `The next occurrence has been scheduled for ${formatDate(
+            result.next_occurrence.payment_date,
+          )}.`,
+        );
+      }
+
+      setDetailsVisible(false);
+      setSelectedReminder(null);
+
+      setPage(1);
+    } catch (error) {
+      console.error("Failed to complete financial reminder:", error);
+
+      Alert.alert(
+        "Action failed",
+        "Unable to mark this reminder as done. Please try again.",
+      );
+    }
+  };
+
+  const handleReopenReminder = async (reminder: FinancialReminder) => {
+    try {
+      await reopenFinancialReminder(reminder.id).unwrap();
+
+      setDetailsVisible(false);
+      setSelectedReminder(null);
+
+      setPage(1);
+    } catch (error) {
+      console.error("Failed to reopen financial reminder:", error);
+
+      Alert.alert(
+        "Action failed",
+        "Unable to reopen this reminder. Please try again.",
+      );
+    }
+  };
+
+  const handleRefresh = () => {
+    if (page !== 1) {
+      setPage(1);
+      return;
+    }
+
+    refetch();
+  };
+
+  const handleLoadMore = () => {
+    if (data?.next && !isFetching) {
+      setPage((current) => current + 1);
+    }
+  };
+
+  const badgeStyleFor = (tone: BadgeTone) => {
+    if (tone === "overdue") return styles.overdueBadge;
+    if (tone === "completed") return styles.completedBadge;
+    if (tone === "today") return styles.todayBadge;
+
+    return styles.statusBadge;
+  };
+
+  const badgeTextStyleFor = (tone: BadgeTone) => {
+    if (tone === "overdue") return styles.overdueText;
+    if (tone === "completed") return styles.completedText;
+    if (tone === "today") return styles.todayText;
+
+    return styles.statusText;
+  };
+
+  const isMutating = isCompleting || isReopening;
 
   return (
     <View style={styles.container}>
       <AppHeader
         title="Financial Calendar"
         showBack={true}
-        onBackPress={() => router.navigate("/(tabs)/more")}
         showProfile={false}
       />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isFetching && !isLoading}
+            onRefresh={handleRefresh}
+            tintColor={theme.primary}
+            colors={[theme.primary]}
+          />
+        }
         contentContainerStyle={{
           paddingBottom: inset.bottom * 3.5,
           paddingTop: inset.top,
-          ...styles.scrollContent, // spread inside the same object
+          ...styles.scrollContent,
         }}
       >
-        {/* Header */}
-
-        {/*<View style={styles.header}>
-          <Text style={styles.title}>Financial Calendar</Text>
-
-          <Text style={styles.subtitle}>Keep track of upcoming payments</Text>
-        </View>*/}
-
         {/* Calendar */}
 
         <View style={styles.calendarCard}>
           <Calendar
+            key={theme.isDark ? "dark" : "light"}
             markedDates={markedDates}
             onDayPress={handleDatePress}
+            onMonthChange={handleMonthChange}
             theme={{
-              todayTextColor: PRIMARY,
-              selectedDayBackgroundColor: PRIMARY,
+              calendarBackground: theme.card,
+              dayTextColor: theme.text,
+              monthTextColor: theme.highlight,
+              textSectionTitleColor: theme.textLight,
+              textDisabledColor: theme.isDark ? "#52645E" : "#B5C0BC",
+              todayTextColor: theme.highlight,
+              selectedDayBackgroundColor: theme.primary,
               selectedDayTextColor: "#FFFFFF",
-              arrowColor: PRIMARY,
-              monthTextColor: PRIMARY,
+              arrowColor: theme.highlight,
               textDayFontWeight: "500",
               textMonthFontWeight: "700",
               textDayHeaderFontWeight: "600",
             }}
           />
+        </View>
+
+        {/* Month summary */}
+
+        <View style={styles.summaryRow}>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryLabel}>Overdue</Text>
+
+            <Text style={[styles.summaryValue, styles.overdueValue]}>
+              {monthStats.overdueCount}
+            </Text>
+
+            <Text style={styles.summarySub}>
+              {formatAmount(monthStats.overdueTotal)} RWF
+            </Text>
+          </View>
+
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryLabel}>Due this month</Text>
+
+            <Text style={styles.summaryValue}>{monthStats.dueCount}</Text>
+
+            <Text style={styles.summarySub}>
+              {formatAmount(monthStats.dueTotal)} RWF
+            </Text>
+          </View>
+
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryLabel}>Completed</Text>
+
+            <Text style={[styles.summaryValue, styles.completedValue]}>
+              {monthStats.completedCount}
+            </Text>
+
+            <Text style={styles.summarySub}>this month</Text>
+          </View>
         </View>
 
         {/* Selected date */}
@@ -268,66 +630,65 @@ export default function FinancialCalendarScreen() {
               </View>
             </View>
 
-            {/* Reminders for selected date */}
-
             {selectedReminders.length === 0 ? (
               <View style={styles.emptyCard}>
                 <Text style={styles.emptyTitle}>No reminders</Text>
 
                 <Text style={styles.emptyText}>
-                  You don't have any payments scheduled for this date.
+                  You don&apos;t have any payments scheduled for this date.
                 </Text>
               </View>
             ) : (
-              selectedReminders.map((reminder: FinancialReminder) => (
-                <TouchableOpacity
-                  key={reminder.id}
-                  style={styles.reminderCard}
-                  activeOpacity={0.75}
-                  onPress={() => handleReminderPress(reminder)}
-                >
-                  <View style={styles.reminderInfo}>
-                    <Text style={styles.reminderName}>{reminder.name}</Text>
+              selectedReminders.map((reminder) => {
+                const badge = getBadge(reminder);
 
-                    <Text style={styles.reminderAmount}>
-                      {formatAmount(reminder.amount)} RWF
-                    </Text>
+                return (
+                  <TouchableOpacity
+                    key={reminder.id}
+                    style={[
+                      styles.reminderCard,
+                      reminder.is_overdue && styles.reminderCardOverdue,
+                    ]}
+                    activeOpacity={0.75}
+                    onPress={() => handleReminderPress(reminder)}
+                  >
+                    <View style={styles.reminderInfo}>
+                      <Text style={styles.reminderName}>{reminder.name}</Text>
 
-                    {reminder.recurrence !== "none" && (
-                      <Text style={styles.recurrenceText}>
-                        Repeats {reminder.recurrence}
+                      <Text style={styles.reminderAmount}>
+                        {formatAmount(reminder.amount)} RWF
                       </Text>
-                    )}
-                  </View>
 
-                  <View style={styles.reminderRight}>
-                    <View
-                      style={[
-                        styles.statusBadge,
-                        reminder.status === "completed" &&
-                          styles.completedBadge,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.statusText,
-                          reminder.status === "completed" &&
-                            styles.completedText,
-                        ]}
-                      >
-                        {reminder.status === "completed"
-                          ? "Completed"
-                          : "Pending"}
-                      </Text>
+                      {reminder.recurrence !== "none" && (
+                        <Text style={styles.recurrenceText}>
+                          Repeats {reminder.recurrence}
+                        </Text>
+                      )}
                     </View>
 
-                    <Text style={styles.chevron}>›</Text>
-                  </View>
-                </TouchableOpacity>
-              ))
-            )}
+                    <View style={styles.reminderRight}>
+                      <View
+                        style={[
+                          styles.statusBadge,
+                          badgeStyleFor(badge.tone),
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.statusText,
+                            badgeTextStyleFor(badge.tone),
+                          ]}
+                        >
+                          {badge.label}
+                        </Text>
+                      </View>
 
-            {/* Create reminder for this date */}
+                      <Text style={styles.chevron}>›</Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })
+            )}
 
             <TouchableOpacity
               style={styles.addReminderButton}
@@ -345,50 +706,78 @@ export default function FinancialCalendarScreen() {
           </View>
         )}
 
-        {/* No selected date */}
-
-        {!selectedDate && (
-          <View style={styles.selectDateCard}>
-            <Text style={styles.selectDateIcon}>📅</Text>
-
-            <Text style={styles.selectDateTitle}>Select a date</Text>
-
-            <Text style={styles.selectDateText}>
-              Select a date from the calendar to view or add financial
-              reminders.
-            </Text>
-          </View>
-        )}
-
-        {/* Upcoming */}
+        {/* All reminders */}
 
         <View style={styles.upcomingSection}>
           <View style={styles.upcomingHeader}>
-            <Text style={styles.sectionTitle}>Latest & Upcoming Event</Text>
+            <Text style={styles.sectionTitle}>All reminders</Text>
 
             {isFetching && !isLoading && (
-              <ActivityIndicator size="small" color={PRIMARY} />
+              <ActivityIndicator size="small" color={theme.primary} />
             )}
           </View>
 
-          {reminders.length === 0 ? (
+          <View style={styles.filterRow}>
+            {FILTERS.map((item) => {
+              const active = filter === item.key;
+
+              return (
+                <TouchableOpacity
+                  key={item.key}
+                  style={[
+                    styles.filterChip,
+                    active && styles.filterChipActive,
+                  ]}
+                  onPress={() => setFilter(item.key)}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={[
+                      styles.filterText,
+                      active && styles.filterTextActive,
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+
+                  <Text
+                    style={[
+                      styles.filterCount,
+                      active && styles.filterCountActive,
+                    ]}
+                  >
+                    {filterCounts[item.key]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {filteredReminders.length === 0 ? (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No upcoming payments</Text>
+              <Text style={styles.emptyTitle}>
+                {filter === "all"
+                  ? "No reminders yet"
+                  : `No ${filter} reminders`}
+              </Text>
 
               <Text style={styles.emptyText}>
-                Select a date above to create a reminder.
+                {filter === "all"
+                  ? "Select a date above to create a reminder."
+                  : "Reminders that match this filter will appear here."}
               </Text>
             </View>
           ) : (
-            reminders
-              .filter(
-                (reminder: FinancialReminder) => reminder.status === "pending",
-              )
-              .slice(0, 5)
-              .map((reminder: FinancialReminder) => (
+            filteredReminders.map((reminder) => {
+              const badge = getBadge(reminder);
+
+              return (
                 <TouchableOpacity
                   key={reminder.id}
-                  style={styles.reminderCard}
+                  style={[
+                    styles.reminderCard,
+                    reminder.is_overdue && styles.reminderCardOverdue,
+                  ]}
                   activeOpacity={0.75}
                   onPress={() => {
                     setSelectedDate(reminder.payment_date);
@@ -404,21 +793,56 @@ export default function FinancialCalendarScreen() {
                   </View>
 
                   <View style={styles.reminderRight}>
-                    <Text style={styles.reminderAmount}>
-                      {formatAmount(reminder.amount)} RWF
-                    </Text>
+                    <View style={styles.reminderRightColumn}>
+                      <Text style={styles.reminderAmount}>
+                        {formatAmount(reminder.amount)} RWF
+                      </Text>
+
+                      <View
+                        style={[
+                          styles.statusBadge,
+                          badgeStyleFor(badge.tone),
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.statusText,
+                            badgeTextStyleFor(badge.tone),
+                          ]}
+                        >
+                          {badge.label}
+                        </Text>
+                      </View>
+                    </View>
 
                     <Text style={styles.chevron}>›</Text>
                   </View>
                 </TouchableOpacity>
-              ))
+              );
+            })
           )}
+
+          {data?.next ? (
+            <TouchableOpacity
+              style={styles.loadMoreButton}
+              onPress={handleLoadMore}
+              disabled={isFetching}
+              activeOpacity={0.8}
+            >
+              {isFetching ? (
+                <ActivityIndicator size="small" color={theme.highlight} />
+              ) : (
+                <Text style={styles.loadMoreText}>Load more</Text>
+              )}
+            </TouchableOpacity>
+          ) : null}
         </View>
       </ScrollView>
 
       {/* Create / Edit Reminder */}
 
       <FinancialReminderModal
+        key={`${editingReminder?.id ?? "new"}-${modalVisible ? "open" : "closed"}`}
         visible={modalVisible}
         selectedDate={selectedDate}
         reminder={editingReminder}
@@ -429,7 +853,7 @@ export default function FinancialCalendarScreen() {
         onSuccess={() => {
           setModalVisible(false);
           setEditingReminder(null);
-          refetch();
+          setPage(1);
         }}
       />
 
@@ -445,6 +869,9 @@ export default function FinancialCalendarScreen() {
         }}
         onEdit={handleEditReminder}
         onDelete={handleDeleteReminder}
+        onComplete={handleCompleteReminder}
+        onReopen={handleReopenReminder}
+        isMutating={isMutating}
       />
       <AppLoader visible={isLoading} message="Loading calendar..." />
     </View>
@@ -470,239 +897,331 @@ function formatShortDate(dateString: string) {
   });
 }
 
-function formatAmount(amount: string) {
+function formatAmount(amount: string | number) {
   return Number(amount).toLocaleString("en-US");
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F6F8F7",
-  },
+const createStyles = (theme: ReturnType<typeof useTheme>) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
 
-  scrollContent: {},
+    scrollContent: {},
 
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#F6F8F7",
-  },
+    loadingContainer: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: theme.background,
+    },
 
-  header: {
-    paddingHorizontal: 20,
+    calendarCard: {
+      marginHorizontal: 16,
+      borderRadius: 20,
+      overflow: "hidden",
+      backgroundColor: theme.card,
+      borderWidth: 1,
+      borderColor: theme.border,
+      elevation: 2,
+    },
 
-    paddingBottom: 16,
-  },
+    summaryRow: {
+      flexDirection: "row",
+      gap: 10,
+      paddingHorizontal: 16,
+      marginTop: 16,
+    },
 
-  title: {
-    fontSize: 25,
-    fontWeight: "700",
-    color: "#0F172A",
-  },
+    summaryCard: {
+      flex: 1,
+      backgroundColor: theme.card,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 16,
+      paddingVertical: 12,
+      paddingHorizontal: 10,
+    },
 
-  subtitle: {
-    marginTop: 5,
-    fontSize: 14,
-    color: "#64748B",
-  },
+    summaryLabel: {
+      fontSize: 11,
+      fontWeight: "600",
+      color: theme.textLight,
+    },
 
-  calendarCard: {
-    marginHorizontal: 16,
-    borderRadius: 20,
-    overflow: "hidden",
-    backgroundColor: "#FFFFFF",
-    elevation: 2,
-  },
+    summaryValue: {
+      marginTop: 6,
+      fontSize: 22,
+      fontWeight: "800",
+      color: theme.text,
+    },
 
-  selectedSection: {
-    marginTop: 24,
-    paddingHorizontal: 16,
-  },
+    overdueValue: {
+      color: theme.danger,
+    },
 
-  dateHeader: {
-    marginBottom: 12,
-  },
+    completedValue: {
+      color: theme.success,
+    },
 
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#0F172A",
-  },
+    summarySub: {
+      marginTop: 2,
+      fontSize: 11,
+      color: theme.textLight,
+    },
 
-  dateSubtitle: {
-    marginTop: 4,
-    fontSize: 13,
-    color: "#64748B",
-  },
+    selectedSection: {
+      marginTop: 24,
+      paddingHorizontal: 16,
+    },
 
-  reminderCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 10,
-  },
+    dateHeader: {
+      marginBottom: 12,
+    },
 
-  reminderInfo: {
-    flex: 1,
-  },
+    sectionTitle: {
+      fontSize: 18,
+      fontWeight: "700",
+      color: theme.text,
+    },
 
-  reminderName: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#0F172A",
-  },
+    dateSubtitle: {
+      marginTop: 4,
+      fontSize: 13,
+      color: theme.textLight,
+    },
 
-  reminderDate: {
-    marginTop: 4,
-    fontSize: 13,
-    color: "#64748B",
-  },
+    reminderCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: theme.card,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 10,
+    },
 
-  reminderAmount: {
-    marginTop: 6,
-    fontSize: 15,
-    fontWeight: "700",
-    color: PRIMARY,
-  },
+    reminderCardOverdue: {
+      borderLeftWidth: 4,
+      borderLeftColor: theme.danger,
+    },
 
-  recurrenceText: {
-    marginTop: 4,
-    fontSize: 12,
-    color: "#64748B",
-    textTransform: "capitalize",
-  },
+    reminderInfo: {
+      flex: 1,
+    },
 
-  reminderRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginLeft: 10,
-  },
+    reminderName: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: theme.text,
+    },
 
-  chevron: {
-    marginLeft: 10,
-    fontSize: 25,
-    color: "#94A3B8",
-  },
+    reminderDate: {
+      marginTop: 4,
+      fontSize: 13,
+      color: theme.textLight,
+    },
 
-  statusBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: "#FFF7D6",
-  },
+    reminderAmount: {
+      marginTop: 6,
+      fontSize: 15,
+      fontWeight: "700",
+      color: theme.highlight,
+    },
 
-  statusText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#8A6D00",
-  },
+    recurrenceText: {
+      marginTop: 4,
+      fontSize: 12,
+      color: theme.textLight,
+      textTransform: "capitalize",
+    },
 
-  completedBadge: {
-    backgroundColor: "#DCFCE7",
-  },
+    reminderRight: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginLeft: 10,
+    },
 
-  completedText: {
-    color: "#166534",
-  },
+    reminderRightColumn: {
+      alignItems: "flex-end",
+    },
 
-  addReminderButton: {
-    height: 52,
-    borderRadius: 15,
-    borderWidth: 1.5,
-    borderColor: PRIMARY,
-    borderStyle: "dashed",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
-    backgroundColor: "#F8FCFA",
-  },
+    chevron: {
+      marginLeft: 10,
+      fontSize: 25,
+      color: theme.textLight,
+    },
 
-  addIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: PRIMARY,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 9,
-  },
+    statusBadge: {
+      paddingHorizontal: 9,
+      paddingVertical: 5,
+      borderRadius: 20,
+      backgroundColor: theme.isDark ? "#1C3A2E" : "#E8F3EF",
+      marginTop: 6,
+    },
 
-  addIconText: {
-    color: "#FFFFFF",
-    fontSize: 20,
-    lineHeight: 22,
-    fontWeight: "500",
-  },
+    statusText: {
+      fontSize: 11,
+      fontWeight: "700",
+      color: theme.highlight,
+    },
 
-  addReminderText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: PRIMARY,
-  },
+    overdueBadge: {
+      backgroundColor: theme.isDark ? "#3B1D1D" : "#FEE2E2",
+    },
 
-  selectDateCard: {
-    marginTop: 24,
-    marginHorizontal: 16,
-    padding: 24,
-    borderRadius: 18,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-  },
+    overdueText: {
+      color: theme.danger,
+    },
 
-  selectDateIcon: {
-    fontSize: 28,
-    marginBottom: 10,
-  },
+    todayBadge: {
+      backgroundColor: theme.isDark ? "#3A301A" : "#FFF7D6",
+    },
 
-  selectDateTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#0F172A",
-  },
+    todayText: {
+      color: theme.isDark ? "#F2D17C" : "#8A6D00",
+    },
 
-  selectDateText: {
-    marginTop: 6,
-    fontSize: 13,
-    lineHeight: 19,
-    color: "#64748B",
-    textAlign: "center",
-  },
+    completedBadge: {
+      backgroundColor: theme.isDark ? "#143726" : "#DCFCE7",
+    },
 
-  upcomingSection: {
-    marginTop: 28,
-    paddingHorizontal: 16,
-  },
+    completedText: {
+      color: theme.isDark ? "#4ADE80" : "#166534",
+    },
 
-  upcomingHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
+    addReminderButton: {
+      height: 52,
+      borderRadius: 15,
+      borderWidth: 1.5,
+      borderColor: theme.highlight,
+      borderStyle: "dashed",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 4,
+      backgroundColor: theme.input,
+    },
 
-  emptyCard: {
-    padding: 20,
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-  },
+    addIcon: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: theme.primary,
+      alignItems: "center",
+      justifyContent: "center",
+      marginRight: 9,
+    },
 
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#0F172A",
-  },
+    addIconText: {
+      color: "#FFFFFF",
+      fontSize: 20,
+      lineHeight: 22,
+      fontWeight: "500",
+    },
 
-  emptyText: {
-    marginTop: 5,
-    fontSize: 13,
-    color: "#64748B",
-    textAlign: "center",
-    lineHeight: 19,
-  },
-});
+    addReminderText: {
+      fontSize: 14,
+      fontWeight: "700",
+      color: theme.highlight,
+    },
+
+    upcomingSection: {
+      marginTop: 28,
+      paddingHorizontal: 16,
+    },
+
+    upcomingHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 12,
+    },
+
+    filterRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+      marginBottom: 14,
+    },
+
+    filterChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.card,
+    },
+
+    filterChipActive: {
+      backgroundColor: theme.primary,
+      borderColor: theme.primary,
+    },
+
+    filterText: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: theme.textLight,
+    },
+
+    filterTextActive: {
+      color: "#FFFFFF",
+    },
+
+    filterCount: {
+      marginLeft: 6,
+      fontSize: 11,
+      fontWeight: "700",
+      color: theme.textLight,
+    },
+
+    filterCountActive: {
+      color: "#D7EEE6",
+    },
+
+    loadMoreButton: {
+      height: 48,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.card,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 4,
+    },
+
+    loadMoreText: {
+      fontSize: 14,
+      fontWeight: "700",
+      color: theme.highlight,
+    },
+
+    emptyCard: {
+      padding: 20,
+      borderRadius: 16,
+      backgroundColor: theme.card,
+      borderWidth: 1,
+      borderColor: theme.border,
+      alignItems: "center",
+    },
+
+    emptyTitle: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: theme.text,
+    },
+
+    emptyText: {
+      marginTop: 5,
+      fontSize: 13,
+      color: theme.textLight,
+      textAlign: "center",
+      lineHeight: 19,
+    },
+  });

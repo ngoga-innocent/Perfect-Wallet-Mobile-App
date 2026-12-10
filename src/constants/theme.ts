@@ -1,25 +1,34 @@
 export const COLORS = {
-  primary: "#10644D",
-  secondary: "#10B981",
-  accent: "#F5C542",
-  background: "#F6F8F7",
-  dark: "#0F172A",
-  orange: "#E14719",
-  lightOrange: "#FEA95C",
-
+  primary: "#0B5D4A",
+  highlight: "#0B5D4A",
+  secondary: "#0F766E",
+  accent: "#C4A15A",
+  background: "#F3F6F5",
+  surface: "#FFFFFF",
+  card: "#FFFFFF",
+  dark: "#0B1211",
+  orange: "#C2410C",
+  lightOrange: "#F2B85B",
   white: "#FFFFFF",
+  text: "#14211D",
+  textLight: "#64766F",
+  border: "#D9E3DF",
+  input: "#F7FAF9",
+  danger: "#DC2626",
+  success: "#15803D",
+};
 
-  text: "#0F172A",
-
-  textLight: "#6B7280",
-
-  border: "#E5E7EB",
-
-  input: "#F8FAFC",
-
-  danger: "#EF4444",
-
-  success: "#22C55E",
+export const DARK_COLORS = {
+  highlight: "#56CBA6",
+  background: "#0B1211",
+  surface: "#121D1A",
+  card: "#182521",
+  text: "#F2F6F4",
+  textLight: "#8FA39B",
+  border: "#2A3B35",
+  input: "#15221E",
+  danger: "#F87171",
+  success: "#4ADE80",
 };
 
 export const RADIUS = {

@@ -10,7 +10,11 @@ export default function Card({
   return (
     <View
       className={`
-bg-white
+bg-card
+dark:bg-card-dark
+border
+border-border
+dark:border-border-dark
 rounded-[30px]
 p-6
 shadow-sm

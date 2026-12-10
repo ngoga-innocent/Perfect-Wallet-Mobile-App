@@ -1,27 +1,22 @@
 import {
-  Animated,
-  RefreshControl,
-  ScrollView,
   FlatList,
+  RefreshControl,
   TouchableOpacity,
   View,
 } from "react-native";
 import Text from "@/components/ui/Text/Text";
 import {
   ArrowDownLeft,
-  ArrowLeft,
   ArrowUpRight,
-  ChevronDown,
   Filter,
-  MoreHorizontal,
   Plus,
   Send,
   Wallet2Icon,
   WalletCards,
 } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import { useApiMutation } from "@/hooks/useApiMutation";
+import type { ErrorBoundaryProps } from "expo-router";
 import { useGetAccountTransactionsQuery } from "@/api/transactionApi";
 import { useGetAccountQuery } from "@/api/accountApi";
 import AccountBalanceCard from "@/components/account/AccountBalanceCard";
@@ -32,7 +27,7 @@ import QuickAction from "@/components/account/QuickActions";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppLoader from "@/components/ui/Loader/AppLoader";
 import AppHeader from "@/components/ui/Header/AppHeader";
-import type { Transaction } from "@/api/transactionApi";
+
 type TransactionType = "income" | "expense" | "transfer";
 
 export default function AccountDetailsScreen() {
@@ -45,9 +40,8 @@ export default function AccountDetailsScreen() {
     TransactionType | "all"
   >("all");
   const [transactionType, setTransactionType] = useState<TransactionType>();
-  const [accountTransactions, setAccountTransactions] = useState<Transaction[]>(
-    [],
-  );
+
+  const inset = useSafeAreaInsets();
 
   const accountId = Number(id);
   const {
@@ -66,53 +60,16 @@ export default function AccountDetailsScreen() {
       skip: !accountId,
     },
   );
-  const {
-    data: account,
-    isLoading,
-    isError,
-    isFetching,
-    refetch,
-  } = useGetAccountQuery(accountId, {
-    skip: !accountId,
-  });
-  const transactions = transactionsData?.results || [];
+  const { data: account, isLoading, isError, refetch } = useGetAccountQuery(
+    accountId,
+    {
+      skip: !accountId,
+    },
+  );
 
-  const inset = useSafeAreaInsets();
-  useEffect(() => {
-    if (!transactionsData?.results) {
-      return;
-    }
+  const transactions = transactionsData?.results ?? [];
 
-    if (page === 1) {
-      setAccountTransactions(transactionsData.results);
-      return;
-    }
-
-    setAccountTransactions((previous) => {
-      const existingIds = new Set(
-        previous.map((transaction) => transaction.id),
-      );
-
-      const newTransactions = transactionsData.results.filter(
-        (transaction) => !existingIds.has(transaction.id),
-      );
-
-      return [...previous, ...newTransactions];
-    });
-  }, [transactionsData, page]);
-  /*
-   * Temporary transaction data.
-   *
-   * This will be replaced with:
-   * useGetAccountTransactionsQuery(...)
-   *
-   * once the transaction API is implemented.
-   */
-
-  useEffect(() => {
-    setPage(1);
-  }, [filterTransactionType, accountId]);
-  // Paginations
+  // Pagination
   const hasNextPage = Boolean(transactionsData?.next);
   const loadMoreTransactions = () => {
     if (transactionsFetching || !hasNextPage) {
@@ -131,16 +88,14 @@ export default function AccountDetailsScreen() {
     }).format(amount);
   };
 
-  // if (isLoading) {
-  //   return (
-  //     <View className="flex-1 items-center justify-center bg-background dark:bg-background-dark">
-  //       <AppLoader />
-  //       <Text className="text-textMuted dark:text-textMuted-dark">
-  //         Loading account...
-  //       </Text>
-  //     </View>
-  //   );
-  // }
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.replace("/(tabs)/accounts");
+  };
 
   if (isError && !account) {
     return (
@@ -152,8 +107,8 @@ export default function AccountDetailsScreen() {
         </Text>
 
         <Text className="mt-2 text-center text-sm text-textMuted dark:text-textMuted-dark">
-          We couldn't load this account. Please check your connection and try
-          again.
+          We couldn&apos;t load this account. Please check your connection and
+          try again.
         </Text>
 
         <TouchableOpacity
@@ -167,17 +122,12 @@ export default function AccountDetailsScreen() {
   }
 
   return (
-    <View
-      // style={{
-      //   paddingTop: inset.top,
-      // }}
-      className=" flex-1 bg-background dark:bg-background-dark"
-    >
+    <View className="flex-1 bg-background dark:bg-background-dark">
       <AppLoader visible={isLoading} message="Loading Account Data ..." />
       <AppHeader
-        title={account ? account?.name : "Account"}
+        title={account ? account.name : "Account"}
         showBack={true}
-        onBackPress={() => router.navigate("/(tabs)/accounts")}
+        onBackPress={handleBack}
         rightIcon={Wallet2Icon}
       />
       <FlatList
@@ -185,7 +135,7 @@ export default function AccountDetailsScreen() {
         keyExtractor={(item) => String(item.id)}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingBottom: 40,
+          paddingBottom: 40 + inset.bottom,
         }}
         onEndReached={loadMoreTransactions}
         onEndReachedThreshold={0.5}
@@ -215,7 +165,7 @@ export default function AccountDetailsScreen() {
             <View className="mt-6 px-5">
               <View className="mx-auto flex w-[80%] flex-row justify-between">
                 <QuickAction
-                  icon={<ArrowDownLeft size={20} color="#10644D" />}
+                  icon={<ArrowDownLeft size={20} color="#0B5D4A" />}
                   label="Income"
                   onPress={() => {
                     setTransactionType("income");
@@ -224,7 +174,7 @@ export default function AccountDetailsScreen() {
                 />
 
                 <QuickAction
-                  icon={<ArrowUpRight size={20} color="#10644D" />}
+                  icon={<ArrowUpRight size={20} color="#0B5D4A" />}
                   label="Expense"
                   onPress={() => {
                     setTransactionType("expense");
@@ -233,7 +183,7 @@ export default function AccountDetailsScreen() {
                 />
 
                 <QuickAction
-                  icon={<Send size={20} color="#10644D" />}
+                  icon={<Send size={20} color="#0B5D4A" />}
                   label="Transfer"
                   onPress={() => {
                     setTransactionType("transfer");
@@ -271,7 +221,10 @@ export default function AccountDetailsScreen() {
 
               {filterTransactionType !== "all" && (
                 <TouchableOpacity
-                  onPress={() => setFilterTransactionType("all")}
+                  onPress={() => {
+                    setFilterTransactionType("all");
+                    setPage(1);
+                  }}
                   className="mt-4 self-start flex-row items-center rounded-full bg-primary/10 px-3 py-2"
                 >
                   <Text className="text-xs font-semibold text-primary">
@@ -292,7 +245,7 @@ export default function AccountDetailsScreen() {
           <View className="px-5">
             <TransactionCard
               transaction={item}
-              currency={account?.currency || ""}
+              currency={account?.currency || "RWF"}
             />
           </View>
         )}
@@ -300,7 +253,7 @@ export default function AccountDetailsScreen() {
           !transactionsLoading ? (
             <View className="mx-5 mt-5 items-center rounded-2xl bg-white px-6 py-10 dark:bg-surface-dark">
               <View className="h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                <WalletCards size={25} color="#10644D" />
+                <WalletCards size={25} color="#0B5D4A" />
               </View>
 
               <Text className="mt-4 text-base font-bold text-text dark:text-text-dark">
@@ -332,7 +285,7 @@ export default function AccountDetailsScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-          ) : null
+          ) : undefined
         }
         ListFooterComponent={
           transactionsFetching && page > 1 ? (
@@ -342,10 +295,10 @@ export default function AccountDetailsScreen() {
           ) : !hasNextPage && transactions.length > 0 ? (
             <View className="items-center py-5">
               <Text className="text-xs text-textMuted dark:text-textMuted-dark">
-                You’ve reached the end
+                You&apos;ve reached the end
               </Text>
             </View>
-          ) : null
+          ) : undefined
         }
       />
 
@@ -366,18 +319,34 @@ export default function AccountDetailsScreen() {
         selectedType={filterTransactionType}
         onSelect={(type: any) => {
           setFilterTransactionType(type);
+          setPage(1);
           setShowFilterModal(false);
         }}
         onClose={() => setShowFilterModal(false)}
       />
+    </View>
+  );
+}
 
-      {/* Filter modal */}
-      {/*<TransactionFilterModal
-        visible={showFilterModal}
-        selectedType={transactionType}
-        onTypeChange={setTransactionType}
-        onClose={() => setShowFilterModal(false)}
-      />*/}
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View className="flex-1 items-center justify-center bg-background px-6 dark:bg-background-dark">
+      <WalletCards size={42} color="#64748B" />
+
+      <Text className="mt-4 text-lg font-bold text-text dark:text-text-dark">
+        Account unavailable
+      </Text>
+
+      <Text className="mt-2 text-center text-sm text-textMuted dark:text-textMuted-dark">
+        Something went wrong while opening this account.
+      </Text>
+
+      <TouchableOpacity
+        onPress={retry}
+        className="mt-5 rounded-xl bg-primary px-5 py-3"
+      >
+        <Text className="font-semibold text-white">Try again</Text>
+      </TouchableOpacity>
     </View>
   );
 }

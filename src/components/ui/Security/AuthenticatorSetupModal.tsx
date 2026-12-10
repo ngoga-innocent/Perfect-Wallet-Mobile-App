@@ -1,10 +1,17 @@
-import { Modal, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Modal, TouchableOpacity, View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import { useState } from "react";
 
+import * as Clipboard from "expo-clipboard";
 import QRCode from "react-native-qrcode-svg";
 
-import { Copy, ShieldCheck } from "lucide-react-native";
+import { Check, Copy, ShieldCheck } from "lucide-react-native";
+
+import { useAlert } from "@/components/ui/Alert/AlertProvider";
+import TextInput from "@/components/ui/Inputs/TextInput";
+import KeyboardAvoidingView from "@/components/ui/Keyboard/KeyboardAvoidingView";
+import { useTheme } from "@/hooks/use-theme";
 
 interface Props {
   visible: boolean;
@@ -29,21 +36,48 @@ export default function AuthenticatorSetupModal({
 
   onClose,
 }: Props) {
+  const theme = useTheme();
+  const { showAlert } = useAlert();
   const [code, setCode] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const handleCopySetupKey = async () => {
+    try {
+      const saved = await Clipboard.setStringAsync(secret);
+
+      if (!saved) {
+        throw new Error("Clipboard unavailable");
+      }
+
+      setCopied(true);
+      showAlert({
+        type: "success",
+        title: "Copied",
+        message: "Authenticator setup key copied to your clipboard.",
+      });
+    } catch {
+      showAlert({
+        type: "error",
+        title: "Copy failed",
+        message: "Unable to copy the setup key. Please copy it manually.",
+      });
+    }
+  };
 
   return (
     <Modal visible={visible} transparent animationType="slide">
-      <View
-        className="
-          flex-1
-          bg-black/40
-          justify-end
-        "
+      <KeyboardAvoidingView
+        style={{
+          flex: 1,
+          justifyContent: "flex-end",
+          backgroundColor: "rgba(0, 0, 0, 0.4)",
+        }}
       >
         <View
           className="
             px-6 pt-8 pb-10
-            bg-white
+            bg-surface
+            dark:bg-surface-dark
             rounded-t-[40px]
           "
         >
@@ -60,7 +94,7 @@ export default function AuthenticatorSetupModal({
                 items-center justify-center
               "
             >
-              <ShieldCheck size={32} color="#10644D" />
+              <ShieldCheck size={32} color={theme.highlight} />
             </View>
 
             <Text
@@ -72,12 +106,7 @@ export default function AuthenticatorSetupModal({
               Setup Authenticator
             </Text>
 
-            <Text
-              className="
-                mt-2
-                text-slate-500 text-center
-              "
-            >
+            <Text variant="secondary" className="mt-2 text-center">
               Scan this QR code using Google Authenticator
             </Text>
           </View>
@@ -91,63 +120,53 @@ export default function AuthenticatorSetupModal({
             <QRCode value={otpauthUrl} size={180} />
           </View>
 
-          <Text
-            className="
-              mt-6
-              text-center text-slate-500
-            "
-          >
-            Can't scan?
+          <Text variant="secondary" className="mt-6 text-center">
+            Can&apos;t scan?
           </Text>
 
           <View
             className="
               p-4 mt-3
-              bg-slate-100
+              bg-input
+              dark:bg-input-dark
               rounded-2xl
             "
           >
             <Text
               selectable
-              className="
-                text-center font-bold tracking-widest text-primary
-              "
+              variant="highlight"
+              className="text-center font-bold tracking-widest"
             >
               {secret}
             </Text>
           </View>
 
           <TouchableOpacity
-            className="
-              flex-row
-              mt-3
-              justify-center items-center
-            "
+            onPress={() => void handleCopySetupKey()}
+            accessibilityRole="button"
+            accessibilityLabel={copied ? "Setup key copied" : "Copy setup key"}
+            className="mt-3 flex-row items-center justify-center"
           >
-            <Copy size={18} color="#10644D" />
+            {copied ? (
+              <Check size={18} color={theme.highlight} />
+            ) : (
+              <Copy size={18} color={theme.highlight} />
+            )}
 
-            <Text
-              className="
-                ml-2
-                text-primary font-semibold
-              "
-            >
-              Copy setup key
+            <Text variant="highlight" className="ml-2 font-semibold">
+              {copied ? "Copied" : "Copy setup key"}
             </Text>
           </TouchableOpacity>
 
           <TextInput
+            label="Authenticator Code"
             value={code}
             onChangeText={setCode}
-            placeholder="Enter 6 digit code"
+            placeholder="Enter 6-digit code"
             keyboardType="number-pad"
             maxLength={6}
-            className="
-              h-14
-              px-5 mt-6
-              text-center text-xl
-              border border-slate-200 rounded-2xl
-            "
+            containerClassName="mt-6"
+            inputClassName="text-center text-xl"
           />
 
           <TouchableOpacity
@@ -176,16 +195,12 @@ export default function AuthenticatorSetupModal({
               items-center
             "
           >
-            <Text
-              className="
-                text-slate-500
-              "
-            >
+            <Text variant="secondary">
               Cancel
             </Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

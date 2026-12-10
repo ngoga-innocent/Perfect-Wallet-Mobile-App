@@ -1,5 +1,7 @@
+import { View } from "react-native";
+
 import Logo from "@/components/common/Logo";
-import { Text, View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 interface Props {
   title: string;
@@ -14,7 +16,7 @@ export default function AuthHeader({
 }: Props) {
   return (
     <View className="items-center mb-8">
-      <Logo size={90} />
+      <Logo size={112} />
 
       <Text className="text-3xl font-bold text-textWhite mt-6">{title}</Text>
 

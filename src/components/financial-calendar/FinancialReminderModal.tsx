@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 import {
   ActivityIndicator,
@@ -6,11 +6,11 @@ import {
   Modal,
   StyleSheet,
   Switch,
-  Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import {
   FinancialReminder,
@@ -18,7 +18,8 @@ import {
   useUpdateFinancialReminderMutation,
 } from "@/api/financialReminderApi";
 import type { Recurrence } from "@/api/financialReminderApi";
-const PRIMARY = "#10644D";
+import KeyboardAvoidingView from "@/components/ui/Keyboard/KeyboardAvoidingView";
+import { useTheme } from "@/hooks/use-theme";
 
 type Props = {
   visible: boolean;
@@ -35,6 +36,8 @@ export default function FinancialReminderModal({
   onClose,
   onSuccess,
 }: Props) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const [createReminder, { isLoading: isCreating }] =
     useCreateFinancialReminderMutation();
 
@@ -45,60 +48,34 @@ export default function FinancialReminderModal({
 
   const isLoading = isCreating || isUpdating;
 
-  const [name, setName] = useState("");
-  const [amount, setAmount] = useState("");
-  const [daysBefore, setDaysBefore] = useState("1");
-
-  const [periodic, setPeriodic] = useState(false);
-
-  const [recurrence, setRecurrence] = useState<Recurrence>();
-
   /**
-   * Populate form when editing.
+   * The form is initialised from the reminder being edited. The parent gives
+   * this component a fresh `key` whenever it opens, so these initial values
+   * are re-applied on every open without an effect that calls setState.
    */
-  useEffect(() => {
-    if (!visible) {
-      return;
-    }
+  const [name, setName] = useState(reminder?.name ?? "");
+  const [amount, setAmount] = useState(
+    reminder ? formatAmountForInput(reminder.amount) : "",
+  );
+  const [daysBefore, setDaysBefore] = useState(
+    reminder ? String(reminder.remind_days_before ?? 1) : "1",
+  );
 
-    if (reminder) {
-      setName(reminder.name);
+  const [periodic, setPeriodic] = useState(
+    reminder ? reminder.recurrence !== "none" : false,
+  );
 
-      setAmount(formatAmountForInput(reminder.amount));
-
-      setDaysBefore(String(reminder.remind_days_before ?? 1));
-
-      if (reminder.recurrence === "none") {
-        setPeriodic(false);
-        // setRecurrence("monthly");
-      } else {
-        setPeriodic(true);
-        setRecurrence(reminder.recurrence);
-      }
-
-      return;
-    }
-
-    /**
-     * New reminder.
-     */
-    resetForm();
-  }, [visible, reminder]);
-
-  const resetForm = () => {
-    setName("");
-    setAmount("");
-    setDaysBefore("1");
-    setPeriodic(false);
-    setRecurrence("monthly");
-  };
+  const [recurrence, setRecurrence] = useState<Recurrence>(
+    reminder && reminder.recurrence && reminder.recurrence !== "none"
+      ? reminder.recurrence
+      : "monthly",
+  );
 
   const handleClose = () => {
     if (isLoading) {
       return;
     }
 
-    resetForm();
     onClose();
   };
 
@@ -159,8 +136,6 @@ export default function FinancialReminderModal({
         await createReminder(data).unwrap();
       }
 
-      resetForm();
-
       onSuccess();
     } catch (error) {
       console.log(
@@ -188,7 +163,7 @@ export default function FinancialReminderModal({
       animationType="slide"
       onRequestClose={handleClose}
     >
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView style={styles.overlay}>
         <View style={styles.modal}>
           <View style={styles.handle} />
 
@@ -264,7 +239,7 @@ export default function FinancialReminderModal({
                 false: "#CBD5E1",
                 true: "#86B5A5",
               }}
-              thumbColor={periodic ? PRIMARY : "#F8FAFC"}
+              thumbColor={periodic ? theme.primary : "#F8FAFC"}
             />
           </View>
 
@@ -327,7 +302,7 @@ export default function FinancialReminderModal({
             </TouchableOpacity>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -346,174 +321,176 @@ function formatAmountForInput(amount: string) {
   return Number(amount).toLocaleString("en-US");
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(15, 23, 42, 0.45)",
-  },
+const createStyles = (theme: ReturnType<typeof useTheme>) =>
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+      justifyContent: "flex-end",
+      backgroundColor: "rgba(15, 23, 42, 0.45)",
+    },
 
-  modal: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 30,
-  },
+    modal: {
+      backgroundColor: theme.surface,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+      paddingHorizontal: 20,
+      paddingTop: 10,
+      paddingBottom: 30,
+    },
 
-  handle: {
-    alignSelf: "center",
-    width: 45,
-    height: 5,
-    borderRadius: 10,
-    backgroundColor: "#CBD5E1",
-    marginBottom: 20,
-  },
+    handle: {
+      alignSelf: "center",
+      width: 45,
+      height: 5,
+      borderRadius: 10,
+      backgroundColor: theme.border,
+      marginBottom: 20,
+    },
 
-  title: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: "#0F172A",
-  },
+    title: {
+      fontSize: 22,
+      fontWeight: "700",
+      color: theme.text,
+    },
 
-  date: {
-    marginTop: 5,
-    marginBottom: 20,
-    fontSize: 14,
-    color: PRIMARY,
-    fontWeight: "600",
-  },
+    date: {
+      marginTop: 5,
+      marginBottom: 20,
+      fontSize: 14,
+      color: theme.highlight,
+      fontWeight: "600",
+    },
 
-  label: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#334155",
-    marginBottom: 7,
-    marginTop: 12,
-  },
+    label: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: theme.text,
+      marginBottom: 7,
+      marginTop: 12,
+    },
 
-  input: {
-    height: 50,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    borderRadius: 14,
-    paddingHorizontal: 15,
-    fontSize: 15,
-    color: "#0F172A",
-    backgroundColor: "#F8FAFC",
-  },
+    input: {
+      height: 50,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 14,
+      paddingHorizontal: 15,
+      fontSize: 15,
+      color: theme.text,
+      backgroundColor: theme.input,
+    },
 
-  daysRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
+    daysRow: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
 
-  daysInput: {
-    width: 70,
-    height: 48,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    borderRadius: 14,
-    paddingHorizontal: 15,
-    fontSize: 15,
-    color: "#0F172A",
-    backgroundColor: "#F8FAFC",
-    textAlign: "center",
-  },
+    daysInput: {
+      width: 70,
+      height: 48,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 14,
+      paddingHorizontal: 15,
+      fontSize: 15,
+      color: theme.text,
+      backgroundColor: theme.input,
+      textAlign: "center",
+    },
 
-  daysText: {
-    marginLeft: 10,
-    fontSize: 14,
-    color: "#64748B",
-  },
+    daysText: {
+      marginLeft: 10,
+      fontSize: 14,
+      color: theme.textLight,
+    },
 
-  periodicRow: {
-    marginTop: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
+    periodicRow: {
+      marginTop: 20,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
 
-  periodicInfo: {
-    flex: 1,
-  },
+    periodicInfo: {
+      flex: 1,
+    },
 
-  periodicTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#0F172A",
-  },
+    periodicTitle: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: theme.text,
+    },
 
-  periodicSubtitle: {
-    marginTop: 3,
-    fontSize: 12,
-    color: "#64748B",
-  },
+    periodicSubtitle: {
+      marginTop: 3,
+      fontSize: 12,
+      color: theme.textLight,
+    },
 
-  recurrenceContainer: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 12,
-  },
+    recurrenceContainer: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 12,
+    },
 
-  recurrenceButton: {
-    flex: 1,
-    paddingVertical: 11,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    alignItems: "center",
-  },
+    recurrenceButton: {
+      flex: 1,
+      paddingVertical: 11,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.card,
+      alignItems: "center",
+    },
 
-  recurrenceButtonActive: {
-    backgroundColor: PRIMARY,
-    borderColor: PRIMARY,
-  },
+    recurrenceButtonActive: {
+      backgroundColor: theme.primary,
+      borderColor: theme.primary,
+    },
 
-  recurrenceText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#64748B",
-  },
+    recurrenceText: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: theme.textLight,
+    },
 
-  recurrenceTextActive: {
-    color: "#FFFFFF",
-  },
+    recurrenceTextActive: {
+      color: "#FFFFFF",
+    },
 
-  actions: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 25,
-  },
+    actions: {
+      flexDirection: "row",
+      gap: 10,
+      marginTop: 25,
+    },
 
-  cancelButton: {
-    flex: 1,
-    height: 52,
-    borderRadius: 15,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#F1F5F9",
-  },
+    cancelButton: {
+      flex: 1,
+      height: 52,
+      borderRadius: 15,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: theme.input,
+    },
 
-  cancelText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#475569",
-  },
+    cancelText: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: theme.textLight,
+    },
 
-  saveButton: {
-    flex: 1.5,
-    height: 52,
-    borderRadius: 15,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: PRIMARY,
-  },
+    saveButton: {
+      flex: 1.5,
+      height: 52,
+      borderRadius: 15,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: theme.primary,
+    },
 
-  saveText: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#FFFFFF",
-  },
-});
+    saveText: {
+      fontSize: 15,
+      fontWeight: "700",
+      color: "#FFFFFF",
+    },
+  });

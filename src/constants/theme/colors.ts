@@ -1,7 +1,7 @@
 export const BrandColors = {
-    primary: "#10644D",
-    secondary: "#10B981",
-    accent: "#F5C542",
+    primary: "#0B5D4A",
+    secondary: "#0F766E",
+    accent: "#C4A15A",
 
     success: "#22C55E",
     warning: "#F59E0B",

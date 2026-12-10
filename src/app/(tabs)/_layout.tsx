@@ -1,4 +1,4 @@
-import { Tabs } from "expo-router";
+import { Tabs } from "expo-router/js-tabs";
 import WalletTabBar from "@/components/navigations/WalletTabBar";
 import { useEffect } from "react";
 import { Platform } from "react-native";
@@ -9,9 +9,43 @@ import {
 } from "@/constants/notification";
 
 import { useRegisterDeviceMutation } from "@/api/deviceApi";
+import {
+  useLazyGetFinancialRemindersQuery,
+  useSyncFinancialRemindersMutation,
+} from "@/api/financialReminderApi";
+import { scheduleReminderLocalNotifications } from "@/utils/reminderNotifications";
 
 export default function TabsLayout() {
   const [registerDevice] = useRegisterDeviceMutation();
+  const [syncFinancialReminders] = useSyncFinancialRemindersMutation();
+  const [loadReminders] = useLazyGetFinancialRemindersQuery();
+
+  /**
+   * App-open reminder sync (email backup). The server dedupes per day, so
+   * this only sends reminders that are actually due today. The cron job is
+   * still the primary clock.
+   */
+  useEffect(() => {
+    syncFinancialReminders()
+      .unwrap()
+      .catch(() => {
+        // Best-effort backup; never block the UI on this.
+      });
+  }, [syncFinancialReminders]);
+
+  /**
+   * App-open device-local notification backup. Fetch the reminders once and
+   * (re)build the local schedule so overdue reminders still fire even if the
+   * server push never arrives.
+   */
+  useEffect(() => {
+    loadReminders({ page: 1, pageSize: 100 })
+      .unwrap()
+      .then((result) => scheduleReminderLocalNotifications(result.results))
+      .catch(() => {
+        // Best-effort backup; never block the UI on this.
+      });
+  }, [loadReminders]);
 
   useEffect(() => {
     let mounted = true;
@@ -42,7 +76,7 @@ export default function TabsLayout() {
         }).unwrap();
 
         if (mounted) {
-          console.log("Perfect Wallet device registered successfully.");
+          console.log("P Cash Flow device registered successfully.");
         }
       } catch (error) {
         console.error("Push registration failed:", error);

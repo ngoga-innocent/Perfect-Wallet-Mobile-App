@@ -1,9 +1,16 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
+export interface SecurityState {
+  setup_required: boolean;
+  verification_required: boolean;
+  methods: string[];
+}
+
 interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
   user: any | null;
+  security: SecurityState | null;
   hydrated: boolean;
   sessionVerified: boolean;
 }
@@ -12,12 +19,14 @@ interface CredentialsPayload {
   access: string;
   refresh?: string;
   user: any;
+  security?: SecurityState;
 }
 
 const initialState: AuthState = {
   accessToken: null,
   refreshToken: null,
   user: null,
+  security: null,
   hydrated: false,
   sessionVerified: false,
 };
@@ -36,6 +45,20 @@ const authSlice = createSlice({
       }
 
       state.user = action.payload.user;
+
+      if (action.payload.security) {
+        state.security = action.payload.security;
+      }
+    },
+
+    setSecurityMethods: (state, action: PayloadAction<string[]>) => {
+      const methods = [...new Set(action.payload)];
+
+      state.security = {
+        methods,
+        setup_required: methods.length === 0,
+        verification_required: methods.length > 0,
+      };
     },
 
     setAccessToken: (state, action: PayloadAction<string>) => {
@@ -56,6 +79,8 @@ const authSlice = createSlice({
       state.accessToken = null;
       state.refreshToken = null;
       state.user = null;
+      state.security = null;
+      state.sessionVerified = false;
       state.hydrated = true;
     },
   },
@@ -63,6 +88,7 @@ const authSlice = createSlice({
 
 export const {
   setCredentials,
+  setSecurityMethods,
   setAccessToken,
   setRefreshToken,
   setHydrated,

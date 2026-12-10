@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 
 import Animated, {
+  runOnJS,
   SlideInDown,
   SlideOutUp,
   useAnimatedStyle,
@@ -13,6 +14,8 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { AlertTriangle, CheckCircle, Info, XCircle } from "lucide-react-native";
+
+import Text from "@/components/ui/Text/Text";
 
 import { AlertType } from "./types";
 
@@ -30,7 +33,7 @@ const config = {
   success: {
     icon: CheckCircle,
     containerClass: "bg-green-100 dark:bg-green-900/30",
-    iconColor: "#10B981",
+    iconColor: "#0F766E",
   },
 
   error: {
@@ -42,7 +45,7 @@ const config = {
   warning: {
     icon: AlertTriangle,
     containerClass: "bg-yellow-100 dark:bg-yellow-900",
-    iconColor: "#F5C542",
+    iconColor: "#C4A15A",
   },
 
   info: {
@@ -59,7 +62,7 @@ export default function AppAlert({ type, title, message, onClose }: Props) {
     const timer = setTimeout(onClose, 10000);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [onClose]);
 
   const panGesture = Gesture.Pan()
 
@@ -69,11 +72,17 @@ export default function AppAlert({ type, title, message, onClose }: Props) {
 
     .onEnd((event) => {
       if (Math.abs(event.translationX) > 100) {
-        translateX.value = withTiming(event.translationX > 0 ? 500 : -500, {
-          duration: 200,
-        });
-
-        onClose();
+        translateX.value = withTiming(
+          event.translationX > 0 ? 500 : -500,
+          {
+            duration: 200,
+          },
+          (finished) => {
+            if (finished) {
+              runOnJS(onClose)();
+            }
+          },
+        );
       } else {
         translateX.value = withTiming(0);
       }

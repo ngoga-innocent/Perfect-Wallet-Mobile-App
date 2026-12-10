@@ -4,7 +4,7 @@ export const lightTheme = {
 
     ...BrandColors,
 
-    background: "#F6F8F7",
+    background: "#F3F6F5",
 
     surface: "#FFFFFF",
 

@@ -19,7 +19,16 @@ export function getApiError(error: unknown): string {
       }
     */
 
-    const errors = data?.errors;
+    // Newer endpoints (transactions) wrap validation errors in `errors`.
+    // Accounts and categories return plain DRF field errors such as
+    // { "name": ["You already have a category with this name."] }.
+    const hasEnvelopeShape =
+      data &&
+      typeof data === "object" &&
+      ("success" in data || "errors" in data || "meta" in data);
+
+    const errors =
+      data?.errors ?? (hasEnvelopeShape ? undefined : data);
 
     if (errors && typeof errors === "object") {
       const messages: string[] = [];

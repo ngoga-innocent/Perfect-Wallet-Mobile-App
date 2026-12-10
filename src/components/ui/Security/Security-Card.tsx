@@ -1,18 +1,16 @@
-import { Text, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
+import { Check, ChevronRight } from "lucide-react-native";
 
-import { ChevronRight } from "lucide-react-native";
+import Text from "@/components/ui/Text/Text";
+import { useTheme } from "@/hooks/use-theme";
 
 interface Props {
   icon: React.ReactNode;
-
   title: string;
-
   description: string;
-
   enabled?: boolean;
-
+  disabled?: boolean;
   action?: string;
-
   onPress: () => void;
 }
 
@@ -21,98 +19,58 @@ export default function SecurityCard({
   title,
   description,
   enabled = false,
+  disabled = false,
   action = "Setup",
   onPress,
 }: Props) {
+  const theme = useTheme();
+
   return (
     <TouchableOpacity
-      activeOpacity={0.8}
+      activeOpacity={disabled ? 1 : 0.8}
       onPress={onPress}
-      className="
-        flex-row
-        p-5 mb-4
-        bg-white
-        rounded-3xl
-        shadow-sm
-        items-center
-      "
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      accessibilityLabel={`${title}: ${action}`}
+      className={`
+        mb-4 flex-row items-center rounded-3xl border border-border bg-card p-5
+        shadow-sm dark:border-border-dark dark:bg-card-dark
+        ${disabled ? "opacity-60" : ""}
+      `}
     >
-      <View
-        className="
-          w-14 h-14
-          bg-primary/10
-          rounded-2xl
-          items-center justify-center
-        "
-      >
+      <View className="h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
         <Text>{icon}</Text>
       </View>
 
-      <View
-        className="
-          flex-1
-          ml-4
-        "
-      >
-        <View
-          className="
-            flex-row
-            items-center
-          "
-        >
-          <Text
-            className="
-              text-lg font-semibold text-dark
-            "
-          >
-            {title}
-          </Text>
+      <View className="ml-4 flex-1">
+        <View className="flex-row items-center">
+          <Text className="text-lg font-semibold">{title}</Text>
 
           {enabled && (
-            <View
-              className="
-                ml-2 px-2 py-1
-                bg-secondary/20
-                rounded-full
-              "
-            >
-              <Text
-                className="
-                  text-xs text-secondary font-semibold
-                "
-              >
+            <View className="ml-2 rounded-full bg-secondary/20 px-2 py-1">
+              <Text variant="highlight" className="text-xs font-semibold">
                 Enabled
               </Text>
             </View>
           )}
         </View>
 
-        <Text
-          className="
-            mt-1
-            text-slate-500 text-sm
-          "
-        >
+        <Text variant="secondary" className="mt-1 text-sm">
           {description}
         </Text>
       </View>
 
-      <View
-        className="
-          flex-row
-          items-center
-        "
-      >
-        <Text
-          className="
-            mr-2
-            text-primary font-semibold
-          "
-        >
+      <View className="ml-2 flex-row items-center">
+        <Text variant="highlight" className="mr-2 font-semibold">
           {action}
         </Text>
 
-        <ChevronRight size={20} color="#10644D" />
+        {enabled ? (
+          <Check size={20} color={theme.highlight} strokeWidth={2.5} />
+        ) : disabled ? null : (
+          <ChevronRight size={20} color={theme.highlight} />
+        )}
       </View>
     </TouchableOpacity>
   );

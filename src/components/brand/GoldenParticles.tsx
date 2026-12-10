@@ -12,7 +12,7 @@ export default function GoldParticles() {
  h-3
  w-3
  rounded-full
- bg-[#F5C542]
+ bg-[#C4A15A]
  "
       />
 
@@ -25,7 +25,7 @@ export default function GoldParticles() {
  h-2
  w-2
  rounded-full
- bg-[#F5C542]
+ bg-[#C4A15A]
  "
       />
 
@@ -38,7 +38,7 @@ export default function GoldParticles() {
  h-4
  w-4
  rounded-full
- bg-[#F5C542]
+ bg-[#C4A15A]
  "
       />
     </>

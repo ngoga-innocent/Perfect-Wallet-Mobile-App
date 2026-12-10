@@ -3,7 +3,6 @@
 import { baseApi } from "./baseQuery";
 import { PaginatedResponse } from "./transactionApi";
 export type LoanType = "lent" | "borrowed";
-console.log("🔥🔥🔥 LOAN API FILE LOADED 🔥🔥🔥");
 export type LoanStatus = "active" | "paid";
 export interface LoanFilters {
   loan_type?: LoanType;

@@ -46,7 +46,7 @@ export default function SplashScreen() {
       try {
         /*
          * ------------------------------------------------
-         * Keep splash visible while WalletFlow initializes
+         * Keep splash visible while P Cash Flow initializes
          * ------------------------------------------------
          */
         await new Promise((resolve) => setTimeout(resolve, 2500));
@@ -177,7 +177,7 @@ export default function SplashScreen() {
          * should refresh it automatically and retry /me.
          * ------------------------------------------------
          */
-        // console.log("Restoring WalletFlow session...");
+        // console.log("Restoring P Cash Flow session...");
 
         const userResult = await getCurrentUser().unwrap();
 
@@ -276,7 +276,7 @@ export default function SplashScreen() {
 
   return (
     <LinearGradient
-      colors={["#10644D", "#047857", "#064E3B"]}
+      colors={["#0B5D4A", "#047857", "#064E3B"]}
       style={{
         flex: 1,
       }}
@@ -336,7 +336,7 @@ export default function SplashScreen() {
             text-white
           "
         >
-          Perfect Wallet
+          P Cash Flow
         </Animated.Text>
 
         <Animated.Text

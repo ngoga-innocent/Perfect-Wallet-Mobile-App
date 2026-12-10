@@ -8,8 +8,7 @@ import type { LucideIcon } from "lucide-react-native";
 import AppView from "@/components/ui/Views/AppView";
 import Text from "@/components/ui/Text/Text";
 import { useAppDrawer } from "@/components/navigations/AppDrawerContext";
-
-const PRIMARY = "#10644D";
+import { useTheme } from "@/hooks/use-theme";
 
 interface AppHeaderProps {
   title?: string;
@@ -63,6 +62,8 @@ export default function AppHeader({
   rightIconLabel = "Open action",
 }: AppHeaderProps) {
   const { openDrawer } = useAppDrawer();
+  const theme = useTheme();
+  const PRIMARY = theme.highlight;
 
   const handleBack = () => {
     if (onBackPress) {
@@ -134,8 +135,7 @@ export default function AppHeader({
               </Text>
             ) : (
               <Text className="text-xl font-extrabold tracking-tight text-text dark:text-text-dark">
-                Wallet
-                <Text className="text-primary">Flow</Text>
+                P <Text className="text-primary">Cash Flow</Text>
               </Text>
             )}
           </AppView>

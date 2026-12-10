@@ -1,12 +1,9 @@
-import {
-  ActivityIndicator,
-  Dimensions,
-  Pressable,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Dimensions, Pressable, View } from "react-native";
 
 import { LinearGradient } from "expo-linear-gradient";
+
+import Text from "@/components/ui/Text/Text";
+import { COLORS } from "@/constants/theme";
 
 interface Props {
   title: string;
@@ -39,7 +36,7 @@ export default function PrimaryButton({
     >
       {({ pressed }) => (
         <LinearGradient
-          colors={["#10644D", "#10B981"]}
+          colors={[COLORS.primary, COLORS.secondary]}
           start={{
             x: 0,
             y: 0,

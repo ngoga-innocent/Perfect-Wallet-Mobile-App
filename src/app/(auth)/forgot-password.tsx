@@ -3,12 +3,10 @@ import React, { useRef, useState } from "react";
 import {
   Animated,
   Easing,
-  KeyboardAvoidingView,
-  Platform,
-  Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import {
   ArrowLeft,
@@ -33,6 +31,7 @@ import TextInput from "@/components/ui/Inputs/TextInput";
 import AppLoader from "@/components/ui/Loader/AppLoader";
 
 import { useApiMutation } from "@/hooks/useApiMutation";
+import { useTheme } from "@/hooks/use-theme";
 import { router } from "expo-router";
 
 // ---------------------------------------------------------
@@ -46,6 +45,7 @@ type RecoveryStep = "email" | "otp" | "password";
 // ---------------------------------------------------------
 
 export default function ForgotPassword() {
+  const theme = useTheme();
   const [step, setStep] = useState<RecoveryStep>("email");
 
   const [email, setEmail] = useState("");
@@ -252,10 +252,7 @@ export default function ForgotPassword() {
   return (
     <AuthLayout>
       <AppLoader visible={isLoading} message="Processing..." />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        className="flex-1"
-      >
+      <View className="flex-1">
         {/* ---------------------------------------------
             HEADER
         ---------------------------------------------- */}
@@ -268,13 +265,14 @@ export default function ForgotPassword() {
                 w-10
                 h-10
                 rounded-full
-                bg-slate-100
+                bg-input
+                dark:bg-input-dark
                 items-center
                 justify-center
                 mb-4
               "
             >
-              <ArrowLeft size={21} color="#0F172A" />
+              <ArrowLeft size={21} color={theme.highlight} />
             </TouchableOpacity>
           )}
 
@@ -291,7 +289,7 @@ export default function ForgotPassword() {
                 ? "Enter your email and we'll send you a verification code."
                 : step === "otp"
                   ? `Enter the 6-digit code sent to ${email}`
-                  : "Create a strong password to protect your WalletFlow account."
+                  : "Create a strong password to protect your P Cash Flow account."
             }
           />
 
@@ -502,7 +500,7 @@ export default function ForgotPassword() {
             )}
           </AuthBottomCard>
         </Animated.View>
-      </KeyboardAvoidingView>
+      </View>
     </AuthLayout>
   );
 }

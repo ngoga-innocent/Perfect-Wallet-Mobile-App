@@ -16,25 +16,31 @@ import {
   Pencil,
   Phone,
   ShieldCheck,
+  Trash2,
   UserRound,
   X,
 } from "lucide-react-native";
 import { router } from "expo-router";
 import { useDispatch } from "react-redux";
 import Input from "@/components/ui/Inputs/TextInput";
+import KeyboardAwareScrollView from "@/components/ui/Keyboard/KeyboardAwareScrollView";
 import AppHeader from "@/components/ui/Header/AppHeader";
 import AppView from "@/components/ui/Views/AppView";
 import Text from "@/components/ui/Text/Text";
 // import Input from "@/components/ui/Input/Input";
 import AppLoader from "@/components/ui/Loader/AppLoader";
 import { useApiMutation } from "@/hooks/useApiMutation";
-import { useGetCurrentUserQuery, useLogoutMutation } from "@/api/authApi";
+import {
+  useGetCurrentUserQuery,
+  useLogoutMutation,
+  useUpdateUserProfileMutation,
+} from "@/api/authApi";
 import ChangePasswordModal from "@/components/ProfileModal/ChangePasswordModal";
+import DeleteAccountModal from "@/components/ProfileModal/DeleteAccountModal";
 import { tokenStorage } from "@/utils/storage";
 import { logout } from "@/store/slices/authSlice";
-import { useUpdateUserProfileMutation } from "@/api/authApi";
 import { useAlert } from "@/components/ui/Alert/AlertProvider";
-const PRIMARY = "#10644D";
+const PRIMARY = "#0B5D4A";
 
 export default function ProfileScreen() {
   const dispatch = useDispatch();
@@ -52,6 +58,7 @@ export default function ProfileScreen() {
   const [editProfileVisible, setEditProfileVisible] = useState(false);
   const [personalInfoVisible, setPersonalInfoVisible] = useState(false);
   const [securityVisible, setSecurityVisible] = useState(false);
+  const [deleteAccountVisible, setDeleteAccountVisible] = useState(false);
 
   /* ------------------------------------------------------------------------ */
   /* LOGOUT                                                                    */
@@ -74,6 +81,20 @@ export default function ProfileScreen() {
 
       router.replace("/(auth)/login");
     }
+  };
+
+  /* ------------------------------------------------------------------------ */
+  /* DELETE ACCOUNT                                                           */
+  /* ------------------------------------------------------------------------ */
+
+  const handleAccountDeleted = async () => {
+    setDeleteAccountVisible(false);
+
+    await tokenStorage.clearTokens();
+
+    dispatch(logout());
+
+    router.replace("/(auth)/login");
   };
 
   /* ------------------------------------------------------------------------ */
@@ -232,20 +253,40 @@ export default function ProfileScreen() {
         </TouchableOpacity>
 
         {/* ================================================================== */}
-        {/* DELETE                                                              */}
+        {/* DANGER ZONE                                                         */}
         {/* ================================================================== */}
 
+        <Text className="mb-2 mt-7 px-1 text-xs font-bold tracking-widest text-red-400 dark:text-red-500">
+          DANGER ZONE
+        </Text>
+
         <TouchableOpacity
-          activeOpacity={0.7}
-          className="mt-4 items-center py-2"
+          activeOpacity={0.75}
+          onPress={() => setDeleteAccountVisible(true)}
+          className="flex-row items-center rounded-2xl border border-red-200/70 bg-red-50/50 px-4 py-4 dark:border-red-900/40 dark:bg-red-950/20"
         >
-          <Text className="text-sm font-medium text-gray-400">
-            Delete Account
-          </Text>
+          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-red-100 dark:bg-red-950/50">
+            <Trash2 size={20} color="#DC2626" strokeWidth={2.1} />
+          </View>
+
+          <View className="ml-3 flex-1">
+            <Text className="font-semibold text-red-600 dark:text-red-400">
+              Delete Account
+            </Text>
+
+            <Text
+              numberOfLines={1}
+              className="mt-0.5 text-xs text-red-500/80 dark:text-red-300/70"
+            >
+              Permanently remove your account and all data
+            </Text>
+          </View>
+
+          <ChevronRight size={18} color="#DC2626" strokeWidth={2} />
         </TouchableOpacity>
 
-        <Text className="mt-5 text-center text-xs text-gray-400">
-          WalletFlow Account
+        <Text className="mt-6 text-center text-xs text-gray-400">
+          P Cash Flow Account
         </Text>
       </ScrollView>
 
@@ -283,6 +324,16 @@ export default function ProfileScreen() {
       <ChangePasswordModal
         visible={securityVisible}
         onClose={() => setSecurityVisible(false)}
+      />
+
+      {/* ==================================================================== */}
+      {/* DELETE ACCOUNT MODAL                                                 */}
+      {/* ==================================================================== */}
+
+      <DeleteAccountModal
+        visible={deleteAccountVisible}
+        onClose={() => setDeleteAccountVisible(false)}
+        onDeleted={handleAccountDeleted}
       />
     </AppView>
   );
@@ -444,12 +495,7 @@ function ProfileModal({
             </TouchableOpacity>
           </AppView>
 
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            {children}
-          </ScrollView>
+          <KeyboardAwareScrollView>{children}</KeyboardAwareScrollView>
         </AppView>
       </View>
     </Modal>
@@ -636,7 +682,7 @@ function PersonalInformationModal({
       visible={visible}
       onClose={onClose}
       title="Personal Information"
-      subtitle="Information associated with your WalletFlow account"
+      subtitle="Information associated with your P Cash Flow account"
     >
       <AppView className="gap-3">
         <DetailRow
@@ -747,7 +793,7 @@ function SecurityModal({
       visible={visible}
       onClose={onClose}
       title="Password & Security"
-      subtitle="Keep your WalletFlow account secure"
+      subtitle="Keep your P Cash Flow account secure"
     >
       {/* Security status */}
       <AppView className="mb-5 flex-row items-center rounded-2xl border border-primary/10 bg-primary/5 p-4">

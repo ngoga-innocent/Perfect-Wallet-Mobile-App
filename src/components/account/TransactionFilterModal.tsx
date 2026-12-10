@@ -68,11 +68,11 @@ export default function TransactionFilterModal({
   const getIconColor = (type: TransactionType | "all") => {
     switch (type) {
       case "income":
-        return "#10B981";
+        return "#0F766E";
       case "expense":
         return "#EF4444";
       case "transfer":
-        return "#10644D";
+        return "#0B5D4A";
       default:
         return "#64748B";
     }

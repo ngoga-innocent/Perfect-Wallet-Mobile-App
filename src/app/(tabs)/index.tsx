@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Building2,
   CalendarDays,
   CreditCard,
   List,
@@ -23,7 +24,7 @@ import Text from "@/components/ui/Text/Text";
 import AppView from "@/components/ui/Views/AppView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import LiquidFinancialPattern from "@/components/brand/LiquidFintechPattern";
-const PRIMARY = "#10644D";
+const PRIMARY = "#0B5D4A";
 
 export default function HomeScreen() {
   const { data, isLoading, isFetching, refetch } = useGetDashboardQuery();
@@ -54,6 +55,15 @@ export default function HomeScreen() {
       icon: CreditCard,
       showChevron: true,
       onPress: () => router.push("/(tabs)/more/loans"),
+    },
+
+    {
+      id: "businesses",
+      label: "Businesses",
+      description: "Manage business income, expenses and balances",
+      icon: Building2,
+      showChevron: true,
+      onPress: () => router.push("/(tabs)/more/business"),
     },
 
     {
@@ -164,7 +174,9 @@ export default function HomeScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isFetching && !isLoading}
-            onRefresh={() => refetch()}
+            onRefresh={() => {
+              refetch();
+            }}
             tintColor={PRIMARY}
           />
         }

@@ -7,10 +7,11 @@ interface LoginRequest {
 }
 interface RegisterRequest {
   email: string;
-
   password: string;
-
   first_name: string;
+  last_name: string;
+  phone_number?: string;
+  password_confirmation: string;
 }
 interface LoginResponse {
   data: {
@@ -50,6 +51,38 @@ export interface UpdateUserProfileRequest {
   phone_number?: string;
 }
 
+export interface ResetPinRequest {
+  reset_token: string;
+  pin: string;
+  confirm_pin: string;
+}
+
+export interface DeleteAccountRequest {
+  password: string;
+  confirmation: string;
+}
+
+export interface AuthenticatorSetupResponse {
+  success: boolean;
+  message: string;
+  data: {
+    secret: string;
+    otpauth_url: string;
+    qr_code: string;
+  };
+}
+
+export interface AppVersion {
+  id: number;
+  platform: "android" | "ios";
+  latest_version: string;
+  minimum_version: string;
+  update_url: string;
+  force_update: boolean;
+  is_active: boolean;
+  updated_at: string;
+}
+
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     login: builder.mutation<LoginResponse, LoginRequest>({
@@ -61,7 +94,7 @@ export const authApi = baseApi.injectEndpoints({
         body: credentials,
       }),
     }),
-    register: builder.mutation({
+    register: builder.mutation<unknown, RegisterRequest>({
       query: (body) => ({
         url: "/auth/register/",
         method: "POST",
@@ -145,9 +178,22 @@ export const authApi = baseApi.injectEndpoints({
         },
       }),
     }),
-    resetPin: builder.mutation({
+    resetPin: builder.mutation<unknown, ResetPinRequest>({
       query: (body) => ({
-        url: "auth/security/pin_reset/request_otp/",
+        url: "/auth/security/pin_reset/reset_pin/",
+        method: "POST",
+        body,
+      }),
+    }),
+    authenticatorSetup: builder.mutation<AuthenticatorSetupResponse, void>({
+      query: () => ({
+        url: "/auth/security/authenticator/setup/",
+        method: "POST",
+      }),
+    }),
+    authenticatorVerify: builder.mutation<unknown, { code: string }>({
+      query: (body) => ({
+        url: "/auth/security/authenticator/verify/",
         method: "POST",
         body,
       }),
@@ -176,10 +222,11 @@ export const authApi = baseApi.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
-    deleteUserAccount: builder.mutation<void, void>({
-      query: () => ({
+    deleteUserAccount: builder.mutation<void, DeleteAccountRequest>({
+      query: (body) => ({
         url: "/auth/me/",
         method: "DELETE",
+        body,
       }),
       invalidatesTags: ["User"],
     }),
@@ -190,9 +237,9 @@ export const authApi = baseApi.injectEndpoints({
         body,
       }),
     }),
-    getCurrentAppVersion: builder.query<any, string>({
+    getCurrentAppVersion: builder.query<AppVersion, string>({
       query: (platform) => ({
-        url: "/app-versions/current/",
+        url: "/auth/app-versions/current/",
         params: {
           platform,
         },
@@ -214,6 +261,8 @@ export const {
   useForgotpinMutation,
   useVerifyPinResetOtpMutation,
   useResetPinMutation,
+  useAuthenticatorSetupMutation,
+  useAuthenticatorVerifyMutation,
   useLazyGetCurrentUserQuery,
   useGetCurrentUserQuery,
   useRefreshTokenMutation,

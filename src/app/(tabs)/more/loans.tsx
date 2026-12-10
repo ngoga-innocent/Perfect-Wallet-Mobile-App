@@ -2,11 +2,11 @@ import {
   ActivityIndicator,
   RefreshControl,
   ScrollView,
-  Text,
   TouchableOpacity,
   View,
-  Alert,
+  Alert
 } from "react-native";
+import Text from "@/components/ui/Text/Text";
 import { Plus, PlusCircleIcon } from "lucide-react-native";
 import { useMemo, useState } from "react";
 
@@ -202,7 +202,12 @@ export default function LoansScreen() {
           // paddingTop: insets.top,
         }}
         refreshControl={
-          <RefreshControl refreshing={isFetching} onRefresh={refetch} />
+          <RefreshControl
+            refreshing={isFetching}
+            onRefresh={() => {
+              refetch();
+            }}
+          />
         }
       >
         {/* Header */}
@@ -275,7 +280,7 @@ export default function LoansScreen() {
           {isLoading ? (
             <View className="items-center py-12">
               <AppLoader visible={isLoading} message="Getting Your loans.." />
-              <ActivityIndicator size="small" color="#10644D" />
+              <ActivityIndicator size="small" color="#0B5D4A" />
             </View>
           ) : loans.length === 0 ? (
             <EmptyLoans type={selectedType} onAddLoan={handleAddLoan} />

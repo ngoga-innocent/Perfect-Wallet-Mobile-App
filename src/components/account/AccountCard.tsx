@@ -19,7 +19,7 @@ interface AccountCardProps {
   onPress: () => void;
 }
 
-const PRIMARY = "#10644D";
+const PRIMARY = "#0B5D4A";
 
 type AccountTheme = {
   icon: any;

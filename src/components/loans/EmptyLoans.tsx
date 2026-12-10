@@ -1,5 +1,6 @@
 import { CircleDollarSign, Plus } from "lucide-react-native";
-import { Text, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 interface EmptyLoansProps {
   type: "all" | "lent" | "borrowed";
@@ -17,7 +18,7 @@ export default function EmptyLoans({ type, onAddLoan }: EmptyLoansProps) {
   return (
     <View className="items-center px-8 py-12">
       <View className="h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-        <CircleDollarSign size={30} color="#10644D" />
+        <CircleDollarSign size={30} color="#0B5D4A" />
       </View>
 
       <Text className="mt-4 text-center text-base font-semibold text-slate-900 dark:text-white">

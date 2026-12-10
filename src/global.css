@@ -1,46 +1,48 @@
 @tailwind base;
-
 @tailwind components;
-
 @tailwind utilities;
 
 :root {
-  --font-display: Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
+  --font-display: Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+  --font-rounded: "SF Pro Rounded", "Hiragino Maru Gothic ProN", Meiryo, "MS PGothic", sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
 }
 
 @layer base {
-  
   :root {
-    --color-primary: 16 100 77;
-    --color-secondary: 16 185 129;
-    --color-accent: 245 197 66;
-    --color-background: 246 248 247;
+    --color-primary: 11 93 74;
+    --color-secondary: 15 118 110;
+    --color-accent: 196 161 90;
+    --color-background: 243 246 245;
     --color-surface: 255 255 255;
     --color-card: 255 255 255;
-    --color-text-primary: 15 23 42;
-    --color-text-secondary: 100 116 139;
-    --color-text-muted: 148 163 184;
-    --color-border: 229 231 235;
+    --color-input: 247 250 249;
+    --color-soft-green: 229 243 237;
+    --color-text-primary: 20 33 29;
+    --color-text-secondary: 82 100 94;
+    --color-text-muted: 100 118 111;
+    --color-text-highlight: 11 93 74;
+    --color-border: 217 227 223;
+    --color-danger: 220 38 38;
+    --color-success: 21 128 61;
   }
-  
+
   .dark {
-    --color-primary: 16 100 77;
-    --color-secondary: 16 185 129;
-    --color-accent: 245 197 66;
-    --color-background: 9 9 11;
-    --color-surface: 24 24 27;
-    --color-card: 31 41 55;
-    --color-text-primary: 248 250 252;
-    --color-text-secondary: 203 213 225;
-    --color-text-muted: 148 163 184;
-    --color-border: 63 63 70;
+    --color-primary: 11 93 74;
+    --color-secondary: 15 118 110;
+    --color-accent: 196 161 90;
+    --color-background: 11 18 17;
+    --color-surface: 18 29 26;
+    --color-card: 24 37 33;
+    --color-input: 21 34 30;
+    --color-soft-green: 23 55 44;
+    --color-text-primary: 242 246 244;
+    --color-text-secondary: 180 196 190;
+    --color-text-muted: 143 163 155;
+    --color-text-highlight: 86 203 166;
+    --color-border: 42 59 53;
+    --color-danger: 248 113 113;
+    --color-success: 74 222 128;
   }
 }
-
-@background-color:rgb(var(--color-background));
-
-@text-color:rgb(var(--color-text-primary));

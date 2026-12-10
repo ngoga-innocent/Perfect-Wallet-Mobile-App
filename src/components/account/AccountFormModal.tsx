@@ -1,14 +1,8 @@
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Modal, TouchableOpacity, View } from "react-native";
 import { X } from "lucide-react-native";
 import { useState } from "react";
 import Text from "@/components/ui/Text/Text";
+import KeyboardAwareScrollView from "@/components/ui/Keyboard/KeyboardAwareScrollView";
 import TextInput from "../ui/Inputs/TextInput";
 import {
   ACCOUNT_TYPES,
@@ -73,10 +67,7 @@ export default function AccountFormModal({
       animationType="slide"
       onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView
-        className="flex-1 justify-end"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <View className="flex-1 justify-end">
         {/* Backdrop */}
         <TouchableOpacity
           activeOpacity={1}
@@ -107,11 +98,7 @@ export default function AccountFormModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            className="mt-6"
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
+          <KeyboardAwareScrollView style={{ marginTop: 24 }}>
             {/* Account name */}
             <View>
               <Text className="mb-2 text-sm font-semibold text-text dark:text-text-dark">
@@ -204,9 +191,9 @@ export default function AccountFormModal({
                 {isLoading ? "Creating..." : "Create account"}
               </Text>
             </TouchableOpacity>
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

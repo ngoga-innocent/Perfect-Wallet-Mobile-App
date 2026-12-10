@@ -4,7 +4,8 @@ import {
   CalendarDays,
   ChevronRight,
 } from "lucide-react-native";
-import { Text, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import type { Loan } from "@/api/loanApi";
 
@@ -25,7 +26,7 @@ export default function LoanCard({
 
   const Icon = isLent ? ArrowUpRight : ArrowDownLeft;
 
-  const iconColor = isLent ? "#10644D" : "#D97706";
+  const iconColor = isLent ? "#0B5D4A" : "#D97706";
 
   const formattedRemaining = formatCurrency(
     loan.remaining_amount,

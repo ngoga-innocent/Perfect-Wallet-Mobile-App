@@ -1,35 +1,55 @@
 import {
   ActivityIndicator,
   Modal,
-  ScrollView,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 
 import Text from "@/components/ui/Text/Text";
+import KeyboardAwareScrollView from "@/components/ui/Keyboard/KeyboardAwareScrollView";
 
 import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  Building2,
   Check,
+  ChevronDown,
+  Tag,
   X,
 } from "lucide-react-native";
 
-import { useEffect, useState } from "react";
+import { createElement, useState } from "react";
 
 import type { Account } from "@/api/accountApi";
 import { useGetAccountsQuery } from "@/api/accountApi";
+import type { Business } from "@/api/businessApi";
+import type { Category } from "@/api/categoryApi";
 import {
   useCreateTransactionMutation,
   type TransactionType,
 } from "@/api/transactionApi";
 import { useApiMutation } from "@/hooks/useApiMutation";
+import BusinessPickerModal from "@/components/business/BusinessPickerModal";
+import CategoryPickerModal from "@/components/categories/CategoryPickerModal";
+import {
+  getCategoryColor,
+  getCategoryIcon,
+} from "@/constants/categoryOptions";
 interface TransactionFormModalProps {
   visible: boolean;
   account?: Account;
+  /**
+   * Prefills and locks the transaction type. Business quick actions use this
+   * to open the form directly on "income" or "expense".
+   */
   transaction_kind?: TransactionType;
+  /**
+   * Prefills the business for transactions started from a business screen.
+   * The user can still change or clear it while the type is income/expense.
+   */
+  business?: Business | null;
   onClose: () => void;
   onSuccess?: () => void;
 }
@@ -60,6 +80,7 @@ export default function TransactionFormModal({
   visible,
   account: parentAccount,
   transaction_kind: parentTransactionKind,
+  business: parentBusiness,
   onClose,
   onSuccess,
 }: TransactionFormModalProps) {
@@ -73,6 +94,12 @@ export default function TransactionFormModal({
 
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
+  const [category, setCategory] = useState<Category | null>(null);
+  const [categoryPickerVisible, setCategoryPickerVisible] = useState(false);
+  const [selectedBusiness, setSelectedBusiness] = useState<Business | null>(
+    parentBusiness ?? null,
+  );
+  const [businessPickerVisible, setBusinessPickerVisible] = useState(false);
   const [destinationAccount, setDestinationAccount] = useState<Account | null>(
     null,
   );
@@ -107,22 +134,42 @@ export default function TransactionFormModal({
    */
   const sourceAccount = parentAccount ?? selectedAccount;
 
-  const selectedType = TYPES.find((item) => item.value === type);
   /*
-   * Reset the form whenever the modal is opened
-   * for a different account.
+   * A business entry must use an account in the business currency. Once a
+   * business is selected, only matching accounts are offered.
    */
-  useEffect(() => {
-    if (!visible) {
-      return;
-    }
+  const businessCurrencyMatches =
+    !selectedBusiness ||
+    !sourceAccount ||
+    sourceAccount.currency.toUpperCase() ===
+      selectedBusiness.currency.toUpperCase();
 
+  const availableSourceAccounts = accounts.filter(
+    (item: Account) =>
+      item.is_active &&
+      (!selectedBusiness ||
+        item.currency.toUpperCase() ===
+          selectedBusiness.currency.toUpperCase()),
+  );
+
+  const selectedType = TYPES.find((item) => item.value === type);
+
+  /*
+   * Reset the form every time the modal opens. Reinitialising from the
+   * Modal's onShow callback (instead of an effect) avoids synchronous
+   * setState during render/effects and matches the initial state below.
+   */
+  const resetForm = () => {
     setType(parentTransactionKind ?? "expense");
     setSelectedAccount(parentAccount ?? null);
     setAmount("");
     setDescription("");
+    setCategory(null);
+    setCategoryPickerVisible(false);
+    setSelectedBusiness(parentBusiness ?? null);
+    setBusinessPickerVisible(false);
     setDestinationAccount(null);
-  }, [visible, parentAccount?.id, parentTransactionKind]);
+  };
 
   /*
    * Only active accounts other than the source
@@ -133,12 +180,26 @@ export default function TransactionFormModal({
   );
 
   const handleClose = () => {
+    if (businessPickerVisible) {
+      setBusinessPickerVisible(false);
+      return;
+    }
+
+    if (categoryPickerVisible) {
+      setCategoryPickerVisible(false);
+      return;
+    }
+
     if (isLoading) {
       return;
     }
 
     setAmount("");
     setDescription("");
+    setCategory(null);
+    setCategoryPickerVisible(false);
+    setSelectedBusiness(parentBusiness ?? null);
+    setBusinessPickerVisible(false);
     setDestinationAccount(null);
     setSelectedAccount(parentAccount ?? null);
     setType(parentTransactionKind ?? "expense");
@@ -155,6 +216,74 @@ export default function TransactionFormModal({
     if (newType !== "transfer") {
       setDestinationAccount(null);
     }
+
+    /*
+     * Businesses only apply to income and expense entries.
+     */
+    if (newType === "transfer") {
+      setSelectedBusiness(null);
+      setBusinessPickerVisible(false);
+    }
+
+    /*
+     * Categories only apply to income and expense. Also drop a category that
+     * cannot be used for the newly selected type.
+     */
+    if (
+      newType === "transfer" ||
+      (category &&
+        category.transaction_type !== "both" &&
+        category.transaction_type !== newType)
+    ) {
+      setCategory(null);
+    }
+  };
+
+  const handleSelectCategory = (nextCategory: Category | null) => {
+    const previousDefault = category?.default_description?.trim() ?? "";
+    const currentDescription = description.trim();
+
+    /*
+     * Mirror the API behaviour: only autofill from the category when the
+     * description is empty, or still holds the previous category default.
+     */
+    if (
+      nextCategory &&
+      (!currentDescription || currentDescription === previousDefault)
+    ) {
+      setDescription(nextCategory.default_description ?? "");
+    } else if (
+      !nextCategory &&
+      previousDefault &&
+      currentDescription === previousDefault
+    ) {
+      // Removing a category also removes a description it had autofilled.
+      setDescription("");
+    }
+
+    setCategory(nextCategory);
+    setCategoryPickerVisible(false);
+  };
+
+  const handleSelectBusiness = (nextBusiness: Business | null) => {
+    setSelectedBusiness(nextBusiness);
+
+    /*
+     * The account and business currencies must match. When the user picks a
+     * business in a different currency, drop the account so they choose a
+     * compatible one instead of sending a request the API will reject.
+     */
+    if (
+      nextBusiness &&
+      !parentAccount &&
+      sourceAccount &&
+      sourceAccount.currency.toUpperCase() !==
+        nextBusiness.currency.toUpperCase()
+    ) {
+      setSelectedAccount(null);
+    }
+
+    setBusinessPickerVisible(false);
   };
 
   const handleSubmit = async () => {
@@ -169,6 +298,9 @@ export default function TransactionFormModal({
     if (type === "transfer" && !destinationAccount) {
       return;
     }
+    if (!businessCurrencyMatches) {
+      return;
+    }
 
     try {
       await execute(
@@ -177,6 +309,9 @@ export default function TransactionFormModal({
             account: sourceAccount.id,
             transaction_type: type,
             amount: numericAmount.toFixed(2),
+            category_id: type === "transfer" ? null : (category?.id ?? null),
+            business:
+              type === "transfer" ? null : (selectedBusiness?.id ?? null),
             description: description.trim(),
             destination_account:
               type === "transfer" ? destinationAccount!.id : null,
@@ -204,6 +339,8 @@ export default function TransactionFormModal({
        */
       setAmount("");
       setDescription("");
+      setCategory(null);
+      setSelectedBusiness(null);
       setDestinationAccount(null);
       setType("expense");
     } catch {
@@ -225,14 +362,17 @@ export default function TransactionFormModal({
     !!sourceAccount &&
     hasValidAmount &&
     !isLoading &&
+    businessCurrencyMatches &&
     (type !== "transfer" || destinationAccount !== null);
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={handleClose}
-    >
+    <>
+      <Modal
+        visible={visible}
+        transparent
+        animationType="slide"
+        onShow={resetForm}
+        onRequestClose={handleClose}
+      >
       <View className="flex-1 justify-end bg-black/40">
         <View className="max-h-[90%] rounded-t-[30px] bg-background px-5 pb-8 pt-5 dark:bg-background-dark">
           {/* Header */}
@@ -259,11 +399,7 @@ export default function TransactionFormModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            className="mt-6"
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
+          <KeyboardAwareScrollView style={{ marginTop: 24 }}>
             {/* Transaction type */}
             {/* Source account */}
 
@@ -275,64 +411,76 @@ export default function TransactionFormModal({
 
                 {isLoadingAccounts || isFetchingAccounts ? (
                   <View className="items-center rounded-2xl border border-border bg-white p-5 dark:border-border-dark dark:bg-surface-dark">
-                    <ActivityIndicator size="small" color="#10644D" />
+                    <ActivityIndicator size="small" color="#0B5D4A" />
 
                     <Text className="mt-2 text-sm text-textMuted dark:text-textMuted-dark">
                       Loading accounts...
                     </Text>
                   </View>
-                ) : accounts.length === 0 ? (
+                ) : availableSourceAccounts.length === 0 ? (
                   <View className="rounded-2xl bg-red-50 p-4 dark:bg-red-950/30">
                     <Text className="text-sm text-red-600 dark:text-red-400">
-                      You don't have any active accounts available.
+                      {selectedBusiness
+                        ? `No active ${selectedBusiness.currency} accounts. Create one or pick a ${selectedBusiness.currency} business.`
+                        : "You don't have any active accounts available."}
                     </Text>
                   </View>
                 ) : (
-                  accounts
-                    .filter((item: Account) => item.is_active)
-                    .map((item: Account) => {
-                      const selected = selectedAccount?.id === item.id;
+                  availableSourceAccounts.map((item: Account) => {
+                    const selected = selectedAccount?.id === item.id;
 
-                      return (
-                        <TouchableOpacity
-                          key={item.id}
-                          onPress={() => {
-                            setSelectedAccount(item);
+                    return (
+                      <TouchableOpacity
+                        key={item.id}
+                        onPress={() => {
+                          setSelectedAccount(item);
 
-                            /*
-                             * A source account cannot also be the
-                             * transfer destination.
-                             */
-                            if (destinationAccount?.id === item.id) {
-                              setDestinationAccount(null);
-                            }
-                          }}
-                          disabled={isLoading}
-                          activeOpacity={0.8}
-                          className={`mb-2 flex-row items-center rounded-2xl border p-4 ${
-                            selected
-                              ? "border-primary bg-primary/10"
-                              : "border-border bg-white dark:border-border-dark dark:bg-surface-dark"
-                          }`}
-                        >
-                          <View className="flex-1">
-                            <Text className="font-semibold text-text dark:text-text-dark">
-                              {item.name}
-                            </Text>
+                          /*
+                           * A source account cannot also be the
+                           * transfer destination.
+                           */
+                          if (destinationAccount?.id === item.id) {
+                            setDestinationAccount(null);
+                          }
 
-                            <Text className="mt-1 text-xs text-textMuted dark:text-textMuted-dark">
-                              {item.balance} {item.currency}
-                            </Text>
+                          /*
+                           * Keep the business and account currencies in
+                           * sync when switching accounts.
+                           */
+                          if (
+                            selectedBusiness &&
+                            item.currency.toUpperCase() !==
+                              selectedBusiness.currency.toUpperCase()
+                          ) {
+                            setSelectedBusiness(null);
+                          }
+                        }}
+                        disabled={isLoading}
+                        activeOpacity={0.8}
+                        className={`mb-2 flex-row items-center rounded-2xl border p-4 ${
+                          selected
+                            ? "border-primary bg-primary/10"
+                            : "border-border bg-white dark:border-border-dark dark:bg-surface-dark"
+                        }`}
+                      >
+                        <View className="flex-1">
+                          <Text className="font-semibold text-text dark:text-text-dark">
+                            {item.name}
+                          </Text>
+
+                          <Text className="mt-1 text-xs text-textMuted dark:text-textMuted-dark">
+                            {item.balance} {item.currency}
+                          </Text>
+                        </View>
+
+                        {selected && (
+                          <View className="h-6 w-6 items-center justify-center rounded-full bg-primary">
+                            <Check size={14} color="#FFFFFF" />
                           </View>
-
-                          {selected && (
-                            <View className="h-6 w-6 items-center justify-center rounded-full bg-primary">
-                              <Check size={14} color="#FFFFFF" />
-                            </View>
-                          )}
-                        </TouchableOpacity>
-                      );
-                    })
+                        )}
+                      </TouchableOpacity>
+                    );
+                  })
                 )}
               </View>
             )}
@@ -367,21 +515,21 @@ export default function TransactionFormModal({
                         {item.value === "income" && (
                           <ArrowDownLeft
                             size={20}
-                            color={selected ? "#FFFFFF" : "#10644D"}
+                            color={selected ? "#FFFFFF" : "#0B5D4A"}
                           />
                         )}
 
                         {item.value === "expense" && (
                           <ArrowUpRight
                             size={20}
-                            color={selected ? "#FFFFFF" : "#10644D"}
+                            color={selected ? "#FFFFFF" : "#0B5D4A"}
                           />
                         )}
 
                         {item.value === "transfer" && (
                           <ArrowLeftRight
                             size={20}
-                            color={selected ? "#FFFFFF" : "#10644D"}
+                            color={selected ? "#FFFFFF" : "#0B5D4A"}
                           />
                         )}
                       </View>
@@ -425,6 +573,170 @@ export default function TransactionFormModal({
               </View>
             </View>
 
+            {/* Business */}
+
+            {type !== "transfer" && (
+              <View className="mt-5">
+                <View className="mb-2 flex-row items-center justify-between">
+                  <Text className="text-sm font-semibold text-text dark:text-text-dark">
+                    Business
+                  </Text>
+
+                  <Text className="text-xs text-textMuted dark:text-textMuted-dark">
+                    Optional
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => setBusinessPickerVisible(true)}
+                  disabled={isLoading}
+                  activeOpacity={0.8}
+                  className="flex-row items-center rounded-2xl border border-border bg-white p-4 dark:border-border-dark dark:bg-surface-dark"
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    selectedBusiness
+                      ? `Business: ${selectedBusiness.name}`
+                      : "Choose business"
+                  }
+                >
+                  {selectedBusiness ? (
+                    <>
+                      <View className="h-10 w-10 items-center justify-center rounded-xl bg-softGreen dark:bg-softGreen-dark">
+                        <Building2
+                          size={19}
+                          color="#0B5D4A"
+                          strokeWidth={2}
+                        />
+                      </View>
+
+                      <View className="ml-3 flex-1">
+                        <Text
+                          numberOfLines={1}
+                          className="font-semibold text-text dark:text-text-dark"
+                        >
+                          {selectedBusiness.name}
+                        </Text>
+
+                        <Text
+                          numberOfLines={1}
+                          className="mt-1 text-xs text-textMuted dark:text-textMuted-dark"
+                        >
+                          {selectedBusiness.industry || "Business"} ·{" "}
+                          {selectedBusiness.currency}
+                        </Text>
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      <View className="h-10 w-10 items-center justify-center rounded-xl bg-background dark:bg-background-dark">
+                        <Building2 size={18} color="#0B5D4A" strokeWidth={2} />
+                      </View>
+
+                      <View className="ml-3 flex-1">
+                        <Text className="font-semibold text-text dark:text-text-dark">
+                          Select a business
+                        </Text>
+
+                        <Text className="mt-1 text-xs text-textMuted dark:text-textMuted-dark">
+                          Optional, tracks this entry in a business
+                        </Text>
+                      </View>
+                    </>
+                  )}
+
+                  <ChevronDown size={18} color="#64748B" />
+                </TouchableOpacity>
+
+                {!businessCurrencyMatches && (
+                  <Text className="mt-2 text-xs text-red-600 dark:text-red-400">
+                    This account uses {sourceAccount?.currency}, but{" "}
+                    {selectedBusiness?.name} uses {selectedBusiness?.currency}.
+                    Choose a matching account.
+                  </Text>
+                )}
+              </View>
+            )}
+
+            {/* Category */}
+
+            {type !== "transfer" && (
+              <View className="mt-5">
+                <View className="mb-2 flex-row items-center justify-between">
+                  <Text className="text-sm font-semibold text-text dark:text-text-dark">
+                    Category
+                  </Text>
+
+                  <Text className="text-xs text-textMuted dark:text-textMuted-dark">
+                    Optional
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => setCategoryPickerVisible(true)}
+                  disabled={isLoading}
+                  activeOpacity={0.8}
+                  className="flex-row items-center rounded-2xl border border-border bg-white p-4 dark:border-border-dark dark:bg-surface-dark"
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    category ? `Category: ${category.name}` : "Choose category"
+                  }
+                >
+                  {category ? (
+                    <>
+                      <View
+                        style={{
+                          backgroundColor: `${getCategoryColor(category.color)}1A`,
+                        }}
+                        className="h-10 w-10 items-center justify-center rounded-xl"
+                      >
+                        {createElement(getCategoryIcon(category.icon), {
+                          size: 19,
+                          color: getCategoryColor(category.color),
+                          strokeWidth: 2,
+                        })}
+                      </View>
+
+                      <View className="ml-3 flex-1">
+                        <Text
+                          numberOfLines={1}
+                          className="font-semibold text-text dark:text-text-dark"
+                        >
+                          {category.name}
+                        </Text>
+
+                        {category.default_description ? (
+                          <Text
+                            numberOfLines={1}
+                            className="mt-1 text-xs text-textMuted dark:text-textMuted-dark"
+                          >
+                            {category.default_description}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      <View className="h-10 w-10 items-center justify-center rounded-xl bg-background dark:bg-background-dark">
+                        <Tag size={18} color="#0B5D4A" strokeWidth={2} />
+                      </View>
+
+                      <View className="ml-3 flex-1">
+                        <Text className="font-semibold text-text dark:text-text-dark">
+                          Select a category
+                        </Text>
+
+                        <Text className="mt-1 text-xs text-textMuted dark:text-textMuted-dark">
+                          Optional, helps organise your spending
+                        </Text>
+                      </View>
+                    </>
+                  )}
+
+                  <ChevronDown size={18} color="#64748B" />
+                </TouchableOpacity>
+              </View>
+            )}
+
             {/* Description */}
 
             <View className="mt-5">
@@ -463,7 +775,7 @@ export default function TransactionFormModal({
 
                 {isLoadingAccounts || isFetchingAccounts ? (
                   <View className="mt-3 items-center rounded-xl bg-white p-5 dark:bg-surface-dark">
-                    <ActivityIndicator size="small" color="#10644D" />
+                    <ActivityIndicator size="small" color="#0B5D4A" />
 
                     <Text className="mt-2 text-sm text-textMuted dark:text-textMuted-dark">
                       Loading accounts...
@@ -472,7 +784,7 @@ export default function TransactionFormModal({
                 ) : destinationAccounts.length === 0 ? (
                   <View className="mt-3 rounded-xl bg-white p-4 dark:bg-surface-dark">
                     <Text className="text-sm text-textMuted dark:text-textMuted-dark">
-                      You don't have another active account available.
+                      You don&apos;t have another active account available.
                     </Text>
                   </View>
                 ) : (
@@ -547,9 +859,33 @@ export default function TransactionFormModal({
                 </Text>
               )}
             </TouchableOpacity>
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </View>
+
+        {/*
+         * Rendered inside the form modal on purpose: iOS cannot present a
+         * second Modal while this one is open, so the category picker uses
+         * the inline presentation.
+         */}
+        <BusinessPickerModal
+          presentation="inline"
+          visible={businessPickerVisible}
+          selectedBusinessId={selectedBusiness?.id ?? null}
+          currency={sourceAccount?.currency}
+          onSelect={handleSelectBusiness}
+          onClose={() => setBusinessPickerVisible(false)}
+        />
+
+        <CategoryPickerModal
+          presentation="inline"
+          visible={categoryPickerVisible}
+          transactionType={type === "income" ? "income" : "expense"}
+          selectedCategoryId={category?.id ?? null}
+          onSelect={handleSelectCategory}
+          onClose={() => setCategoryPickerVisible(false)}
+        />
       </View>
     </Modal>
+  </>
   );
 }

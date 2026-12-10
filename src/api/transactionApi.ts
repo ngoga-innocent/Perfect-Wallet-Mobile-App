@@ -18,6 +18,11 @@ export interface Transaction {
   amount: string;
 
   category: string;
+  category_id: number | null;
+
+  business: number | null;
+  business_name: string | null;
+
   description: string;
 
   transaction_date: string;
@@ -39,6 +44,8 @@ export interface CreateTransactionRequest {
   transaction_type: TransactionType;
   amount: string;
   category?: string;
+  category_id?: number | null;
+  business?: number | null;
   description?: string;
   transaction_date: string;
 }
@@ -50,6 +57,8 @@ export interface TransactionQueryParams {
   destination_account?: number;
   transaction_type?: TransactionType;
   category?: string;
+  category_id?: number;
+  business?: number;
   start_date?: string;
   end_date?: string;
   page?: number;
@@ -80,6 +89,9 @@ export interface TransactionFilters {
   destination_account?: number;
 
   category?: string;
+  category_id?: number;
+
+  business?: number;
 
   search?: string;
 
@@ -142,7 +154,7 @@ export const transactionApi = baseApi.injectEndpoints({
         body,
       }),
 
-      invalidatesTags: ["Accounts", "Transaction", "Dashboard"],
+      invalidatesTags: ["Accounts", "Transaction", "Business", "Dashboard"],
     }),
 
     updateTransaction: builder.mutation<
@@ -158,7 +170,7 @@ export const transactionApi = baseApi.injectEndpoints({
         body: data,
       }),
 
-      invalidatesTags: ["Accounts", "Transaction", "Dashboard"],
+      invalidatesTags: ["Accounts", "Transaction", "Business", "Dashboard"],
     }),
 
     deleteTransaction: builder.mutation<void, number>({
@@ -167,7 +179,7 @@ export const transactionApi = baseApi.injectEndpoints({
         method: "DELETE",
       }),
 
-      invalidatesTags: ["Accounts", "Transaction", "Dashboard"],
+      invalidatesTags: ["Accounts", "Transaction", "Business", "Dashboard"],
     }),
     getTransactionStats: builder.query<
       TransactionStats,
@@ -195,6 +207,40 @@ export const transactionApi = baseApi.injectEndpoints({
           ordering,
         },
       }),
+
+      /*
+       * All pages of the same account/filter share one cache entry so that
+       * newly fetched pages can be appended to the transactions already shown.
+       */
+      serializeQueryArgs: ({ queryArgs }) => ({
+        accountId: queryArgs.accountId,
+        transaction_type: queryArgs.transaction_type,
+        search: queryArgs.search,
+        ordering: queryArgs.ordering,
+      }),
+
+      merge: (currentCache, newItems, { arg }) => {
+        if (!arg.page || arg.page === 1) {
+          currentCache.results = newItems.results;
+        } else {
+          const existingIds = new Set(
+            currentCache.results.map((transaction) => transaction.id),
+          );
+
+          currentCache.results.push(
+            ...newItems.results.filter(
+              (transaction) => !existingIds.has(transaction.id),
+            ),
+          );
+        }
+
+        currentCache.count = newItems.count;
+        currentCache.next = newItems.next;
+        currentCache.previous = newItems.previous;
+      },
+
+      forceRefetch: ({ currentArg, previousArg }) =>
+        currentArg?.page !== previousArg?.page,
     }),
   }),
 });

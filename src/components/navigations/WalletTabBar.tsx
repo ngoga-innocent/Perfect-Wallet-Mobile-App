@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { LayoutChangeEvent, Pressable, Text, View } from "react-native";
+import { LayoutChangeEvent, Pressable, View } from "react-native";
 
 import Animated, {
   interpolate,
@@ -19,6 +19,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColorScheme } from "nativewind";
+import type { BottomTabBarProps } from "expo-router/js-tabs";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -66,16 +67,16 @@ function WalletTabItem({
   const Icon = config?.icon;
 
   const progress = useSharedValue(focused ? 1 : 0);
-  const activeColor = isDark ? "#34D399" : "#10644D";
+  const activeColor = isDark ? "#56CBA6" : "#0B5D4A";
 
-  const inactiveColor = isDark ? "#64748B" : "#94A3B8";
+  const inactiveColor = isDark ? "#8FA39B" : "#64766F";
   useEffect(() => {
     progress.value = withSpring(focused ? 1 : 0, {
       damping: 16,
       stiffness: 180,
       mass: 0.7,
     });
-  }, [focused]);
+  }, [focused, progress]);
 
   const containerStyle = useAnimatedStyle(() => {
     return {
@@ -126,7 +127,11 @@ function WalletTabItem({
       style={[
         containerStyle,
         {
-          backgroundColor: focused ? "rgba(16, 100, 77, 0.13)" : "transparent",
+          backgroundColor: focused
+            ? isDark
+              ? "rgba(86, 203, 166, 0.14)"
+              : "rgba(11, 93, 74, 0.10)"
+            : "transparent",
         },
       ]}
     >
@@ -158,7 +163,12 @@ function WalletTabItem({
   );
 }
 
-export default function WalletTabBar({ state, descriptors, navigation }: any) {
+export default function WalletTabBar({
+  state,
+  descriptors,
+  emitter,
+  navigateToTab,
+}: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
 
   const { colorScheme } = useColorScheme();
@@ -166,7 +176,7 @@ export default function WalletTabBar({ state, descriptors, navigation }: any) {
   const isDark = colorScheme === "dark";
 
   const visibleRoutes = state.routes.filter(
-    (route: any) => descriptors[route.key]?.options?.href !== null,
+    (route) => !descriptors[route.key]?.options.hidden,
   );
 
   const handleLayout = (event: LayoutChangeEvent) => {
@@ -200,14 +210,14 @@ export default function WalletTabBar({ state, descriptors, navigation }: any) {
         "
         style={{
           backgroundColor: isDark
-            ? "rgba(15, 23, 42, 0.96)"
-            : "rgba(255, 255, 255, 0.96)",
+            ? "rgba(18, 29, 26, 0.97)"
+            : "rgba(255, 255, 255, 0.97)",
 
           borderWidth: 1,
 
           borderColor: isDark
-            ? "rgba(255,255,255,0.07)"
-            : "rgba(15,23,42,0.06)",
+            ? "rgba(143, 163, 155, 0.18)"
+            : "rgba(11, 93, 74, 0.08)",
 
           shadowColor: "#000",
 
@@ -223,27 +233,23 @@ export default function WalletTabBar({ state, descriptors, navigation }: any) {
           elevation: 16,
         }}
       >
-        {visibleRoutes.map((route: any, index: any) => {
-          const descriptor = descriptors[route.key];
-
-          const options = descriptor.options;
-
+        {visibleRoutes.map((route, index) => {
           const focused = state.index === index;
 
           const onPress = () => {
-            const event = navigation.emit({
+            const event = emitter.emit({
               type: "tabPress",
               target: route.key,
               canPreventDefault: true,
             });
 
             if (!focused && !event.defaultPrevented) {
-              navigation.navigate(route.name, route.params);
+              navigateToTab(route.key);
             }
           };
 
           const onLongPress = () => {
-            navigation.emit({
+            emitter.emit({
               type: "tabLongPress",
               target: route.key,
             });

@@ -3,13 +3,10 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import {
   ArrowLeft,
@@ -33,6 +30,7 @@ import AppLoader from "@/components/ui/Loader/AppLoader";
 import PinInput from "@/components/ui/Security/PinInput";
 
 import { useApiMutation } from "@/hooks/useApiMutation";
+import { useTheme } from "@/hooks/use-theme";
 import { router } from "expo-router";
 
 // ---------------------------------------------------------
@@ -46,6 +44,7 @@ type ResetStep = "otp" | "pin";
 // ---------------------------------------------------------
 
 export default function ForgotPin() {
+  const theme = useTheme();
   const [step, setStep] = useState<ResetStep>("otp");
 
   const [otp, setOtp] = useState("");
@@ -284,12 +283,7 @@ export default function ForgotPin() {
 
   return (
     <AuthLayout>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        className="
-          flex-1
-        "
-      >
+      <View className="flex-1">
         {/* ---------------------------------------------
             HEADER
         ---------------------------------------------- */}
@@ -305,12 +299,13 @@ export default function ForgotPin() {
               className="
                 w-10 h-10
                 mb-4
-                bg-slate-100
+                bg-input
+                dark:bg-input-dark
                 rounded-full
                 items-center justify-center
               "
             >
-              <ArrowLeft size={21} color="#0F172A" />
+              <ArrowLeft size={21} color={theme.highlight} />
             </TouchableOpacity>
           )}
 
@@ -417,6 +412,7 @@ export default function ForgotPin() {
                     flex-row
                     p-4 mb-5
                     bg-softGreen
+                    dark:bg-softGreen-dark
                     rounded-2xl
                     items-center
                   "
@@ -425,12 +421,13 @@ export default function ForgotPin() {
                     className="
                       w-10 h-10
                       mr-3
-                      bg-white
+                      bg-surface
+                      dark:bg-surface-dark
                       rounded-full
                       items-center justify-center
                     "
                   >
-                    <ShieldCheck size={21} color="#10644D" />
+                    <ShieldCheck size={21} color={theme.highlight} />
                   </View>
 
                   <View
@@ -447,10 +444,8 @@ export default function ForgotPin() {
                     </Text>
 
                     <Text
-                      className="
-                        mt-1
-                        text-slate-500 text-xs leading-5
-                      "
+                      variant="secondary"
+                      className="mt-1 text-xs leading-5"
                     >
                       We've sent a 6-digit code to your registered email.
                     </Text>
@@ -515,7 +510,7 @@ export default function ForgotPin() {
             ========================================== */}
 
             {step === "pin" && (
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <View>
                 <View
                   className="
                     mb-6
@@ -527,18 +522,15 @@ export default function ForgotPin() {
                       w-14 h-14
                       mb-3
                       bg-softGreen
+                      dark:bg-softGreen-dark
                       rounded-full
                       items-center justify-center
                     "
                   >
-                    <CheckCircle2 size={28} color="#10644D" />
+                    <CheckCircle2 size={28} color={theme.highlight} />
                   </View>
 
-                  <Text
-                    className="
-                      text-slate-600 text-center text-sm
-                    "
-                  >
+                  <Text variant="secondary" className="text-center text-sm">
                     Identity verified. Let's secure your wallet with a new PIN.
                   </Text>
                 </View>
@@ -549,20 +541,13 @@ export default function ForgotPin() {
 
                 {pinStep === "create" && (
                   <View>
-                    <Text
-                      className="
-                        mb-3
-                        text-slate-700 font-semibold text-center
-                      "
-                    >
+                    <Text className="mb-3 text-center font-semibold">
                       Create your new PIN
                     </Text>
 
                     <Text
-                      className="
-                        mb-6
-                        text-slate-400 text-xs text-center
-                      "
+                      variant="muted"
+                      className="mb-6 text-center text-xs"
                     >
                       Choose a 6-digit PIN that you can remember.
                     </Text>
@@ -594,20 +579,13 @@ export default function ForgotPin() {
 
                 {pinStep === "confirm" && (
                   <View>
-                    <Text
-                      className="
-                        mb-3
-                        text-slate-700 font-semibold text-center
-                      "
-                    >
+                    <Text className="mb-3 text-center font-semibold">
                       Confirm your new PIN
                     </Text>
 
                     <Text
-                      className="
-                        mb-6
-                        text-slate-400 text-xs text-center
-                      "
+                      variant="muted"
+                      className="mb-6 text-center text-xs"
                     >
                       Enter the same PIN again to confirm.
                     </Text>
@@ -663,7 +641,7 @@ export default function ForgotPin() {
                     </TouchableOpacity>
                   </View>
                 )}
-              </ScrollView>
+              </View>
             )}
           </AuthBottomCard>
         </Animated.View>
@@ -673,7 +651,7 @@ export default function ForgotPin() {
         ---------------------------------------------- */}
 
         <AppLoader visible={isLoading} message="Loading..." />
-      </KeyboardAvoidingView>
+      </View>
     </AuthLayout>
   );
 }

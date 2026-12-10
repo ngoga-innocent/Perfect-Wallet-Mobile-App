@@ -21,7 +21,7 @@ import {
 import AppView from "@/components/ui/Views/AppView";
 import Text from "@/components/ui/Text/Text";
 
-const PRIMARY = "#10644D";
+const PRIMARY = "#0B5D4A";
 
 export type AppearanceMode = "system" | "light" | "dark";
 
@@ -50,7 +50,7 @@ export default function SettingsModal({
       <ModalHeader
         icon={Sun}
         title="Appearance"
-        description="Choose how WalletFlow looks"
+        description="Choose how P Cash Flow looks"
         onClose={onClose}
       />
 
@@ -92,7 +92,7 @@ export default function SettingsModal({
       <ModalHeader
         icon={ShieldCheck}
         title="Privacy"
-        description="Your privacy matters to WalletFlow"
+        description="Your privacy matters to P Cash Flow"
         onClose={onClose}
       />
 
@@ -105,27 +105,27 @@ export default function SettingsModal({
       >
         <PrivacySection
           title="Your Financial Data"
-          text="WalletFlow is designed to help you organize and manage your personal financial information. Your accounts, transactions, loans, reminders, and other financial records are associated with your account."
+          text="P Cash Flow is designed to help you organize and manage your personal financial information. Your accounts, transactions, loans, reminders, and other financial records are associated with your account."
         />
 
         <PrivacySection
           title="Account Security"
-          text="WalletFlow uses authenticated access and security features such as passwords, PIN verification, authenticator verification, and biometric protection where supported."
+          text="P Cash Flow uses authenticated access and security features such as passwords, PIN verification, authenticator verification, and biometric protection where supported."
         />
 
         <PrivacySection
           title="Personal Information"
-          text="Information associated with your WalletFlow account is used to provide and maintain the services available to you."
+          text="Information associated with your P Cash Flow account is used to provide and maintain the services available to you."
         />
 
         <PrivacySection
           title="Notifications"
-          text="WalletFlow may use notifications to remind you about financial events, reminders, and other account-related activity according to your notification settings."
+          text="P Cash Flow may use notifications to remind you about financial events, reminders, and other account-related activity according to your notification settings."
         />
 
         <PrivacySection
           title="Your Control"
-          text="You can manage your account information, security settings, notifications, and other preferences from within WalletFlow."
+          text="You can manage your account information, security settings, notifications, and other preferences from within P Cash Flow."
         />
 
         <View className="mt-2 rounded-2xl bg-primary/5 dark:bg-primary/10 p-4">
@@ -134,7 +134,7 @@ export default function SettingsModal({
 
             <Text className="ml-3 flex-1 text-xs leading-5 text-gray-600 dark:text-gray-300">
               This section provides general information about privacy within
-              WalletFlow. Specific privacy practices may depend on the version
+              P Cash Flow. Specific privacy practices may depend on the version
               of the application and services you use.
             </Text>
           </View>
@@ -164,7 +164,7 @@ export default function SettingsModal({
 
           <Text className="mt-2 text-sm leading-5 text-gray-500 dark:text-gray-400">
             If you have a question, find a problem, or need assistance with your
-            WalletFlow account, you can contact our support team.
+            P Cash Flow account, you can contact our support team.
           </Text>
         </View>
 
@@ -172,7 +172,7 @@ export default function SettingsModal({
           activeOpacity={0.75}
           onPress={() => {
             Linking.openURL(
-              "mailto:ngogainnocent1@gmail.com?subject=WalletFlow%20Support",
+              "mailto:peratech001@gmail.com?subject=P%20Cash%20Flow%20Support",
             );
           }}
           className="flex-row items-center rounded-2xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-slate-900"
@@ -187,7 +187,7 @@ export default function SettingsModal({
             </Text>
 
             <Text className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-              ngogainnocent1@gmail.com
+              peratech001@gmail.com
             </Text>
           </View>
 

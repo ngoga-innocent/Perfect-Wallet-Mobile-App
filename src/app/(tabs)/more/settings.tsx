@@ -5,12 +5,9 @@ import {
   ChevronRight,
   CircleHelp,
   Coins,
-  Fingerprint,
-  Info,
   LogOut,
   Moon,
   Shield,
-  WalletCards,
 } from "lucide-react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,11 +17,14 @@ import AppView from "@/components/ui/Views/AppView";
 import Text from "@/components/ui/Text/Text";
 
 import ChangePasswordModal from "@/components/ProfileModal/ChangePasswordModal";
-import SettingsModal, {
-  AppearanceMode,
-} from "@/components/Settings/SettingModal";
+import AppLoader from "@/components/ui/Loader/AppLoader";
+import { useLogoutMutation } from "@/api/authApi";
+import { useAppDispatch } from "@/store/hooks";
+import { logout } from "@/store/slices/authSlice";
+import { tokenStorage } from "@/utils/storage";
+import SettingsModal from "@/components/Settings/SettingModal";
 
-const PRIMARY = "#10644D";
+const PRIMARY = "#0B5D4A";
 
 /*
  * Replace this with the actual support email address.
@@ -36,10 +36,10 @@ const PRIMARY = "#10644D";
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
+  const dispatch = useAppDispatch();
+  const [apiLogout, { isLoading: isSigningOut }] = useLogoutMutation();
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-
-  const [biometricsEnabled, setBiometricsEnabled] = useState(true);
 
   const [changePasswordVisible, setChangePasswordVisible] = useState(false);
 
@@ -47,18 +47,25 @@ export default function SettingsScreen() {
     "appearance" | "privacy" | "support" | null
   >(null);
   const { mode, setMode } = useTheme();
-  /*
-   * This should eventually come directly from your existing
-   * ThemeProvider.
-   *
-   * For now it keeps the UI state ready for integration.
-   */
-  const [appearance, setAppearance] = useState<AppearanceMode>("system");
+  const performSignOut = async () => {
+    try {
+      const refreshToken = await tokenStorage.getRefreshToken();
+      if (refreshToken) {
+        await apiLogout({ refresh: refreshToken }).unwrap();
+      }
+    } catch {
+      // Local sign-out still proceeds if the server cannot revoke the token.
+    } finally {
+      await tokenStorage.clearTokens();
+      dispatch(logout());
+      router.replace("/(auth)/login");
+    }
+  };
 
   const handleSignOut = () => {
     Alert.alert(
       "Sign Out",
-      "Are you sure you want to sign out of WalletFlow?",
+      "Are you sure you want to sign out of P Cash Flow?",
       [
         {
           text: "Cancel",
@@ -68,28 +75,11 @@ export default function SettingsScreen() {
           text: "Sign Out",
           style: "destructive",
           onPress: () => {
-            // TODO:
-            // Clear auth state/token and redirect to login
+            void performSignOut();
           },
         },
       ],
     );
-  };
-
-  const handleAppearanceChange = (mode: AppearanceMode) => {
-    setAppearance(mode);
-
-    /*
-     * Connect this to your existing ThemeProvider here.
-     *
-     * Example if your provider exposes:
-     *
-     * setTheme(mode)
-     *
-     * then:
-     *
-     * setTheme(mode);
-     */
   };
 
   return (
@@ -100,6 +90,7 @@ export default function SettingsScreen() {
       className="flex-1 bg-background dark:bg-background-dark"
     >
       <AppHeader title="Settings" showBack showProfile={false} />
+      <AppLoader visible={isSigningOut} message="Signing out..." />
 
       <ScrollView className="flex-1 px-5" showsVerticalScrollIndicator={false}>
         {/* ---------------------------------------------------------------- */}
@@ -112,7 +103,7 @@ export default function SettingsScreen() {
           <SettingItem
             icon={Moon}
             title="Appearance"
-            description="Choose how WalletFlow looks"
+            description="Choose how P Cash Flow looks"
             value={
               mode === "system" ? "System" : mode === "light" ? "Light" : "Dark"
             }
@@ -225,14 +216,14 @@ export default function SettingsScreen() {
           <SettingItem
             icon={CircleHelp}
             title="Help & Support"
-            description="Get help with WalletFlow"
+            description="Get help with P Cash Flow"
             showBorder
             onPress={() => setSettingsModal("support")}
           />
 
           {/*<SettingItem
             icon={Info}
-            title="About WalletFlow"
+            title="About P Cash Flow"
             description="Version and application information"
             showBorder
             onPress={() => {
@@ -248,6 +239,7 @@ export default function SettingsScreen() {
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={handleSignOut}
+          disabled={isSigningOut}
           className="mb-4 mt-7 flex-row items-center justify-center rounded-2xl border border-red-200 bg-red-50 py-4 dark:border-red-900/40 dark:bg-red-950/20"
         >
           <LogOut size={19} color="#DC2626" strokeWidth={2.2} />
@@ -258,7 +250,7 @@ export default function SettingsScreen() {
         </TouchableOpacity>
 
         <Text className="mb-8 text-center text-xs text-gray-400">
-          WalletFlow
+          P Cash Flow
         </Text>
       </ScrollView>
 

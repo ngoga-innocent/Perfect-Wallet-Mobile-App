@@ -1,4 +1,5 @@
 import * as Notifications from "expo-notifications";
+import { AndroidImportance } from "expo-notifications";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
@@ -43,7 +44,7 @@ export async function getExpoPushToken(): Promise<string | null> {
     });
 
     return tokenResponse.data;
-  } catch (error) {
+  } catch {
     // console.error("Failed to get Expo push token:", error);
 
     return null;
@@ -54,8 +55,8 @@ export async function configureNotificationChannel() {
   if (Platform.OS !== "android") return;
 
   await Notifications.setNotificationChannelAsync("default", {
-    name: "PWallet Notifications",
-    importance: Notifications.AndroidImportance.MAX,
+    name: "P Cash Flow Notifications",
+    importance: AndroidImportance.MAX,
     vibrationPattern: [0, 250, 250, 250],
   });
 }

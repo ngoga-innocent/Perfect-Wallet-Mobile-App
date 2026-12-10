@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, TouchableOpacity, View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import * as LocalAuthentication from "expo-local-authentication";
 
@@ -25,13 +26,12 @@ import { setSessionVerified } from "@/store/slices/authSlice";
 import AppLoader from "@/components/ui/Loader/AppLoader";
 import Divider from "@/components/ui/Divider";
 import { COLORS } from "@/constants/colors";
+import { getStorageItem, STORAGE_KEYS } from "@/utils/storage";
 
 export default function SecurityVerify() {
   const dispatch = useAppDispatch();
 
   const [pinModalVisible, setPinModalVisible] = useState(false);
-
-  const [biometricAvailable, setBiometricAvailable] = useState(false);
 
   const [biometricLoading, setBiometricLoading] = useState(true);
 
@@ -90,8 +90,6 @@ export default function SecurityVerify() {
         deviceSecurityAvailable,
       });
 
-      setBiometricAvailable(biometricAvailable);
-
       return {
         securityLevel,
         biometricAvailable,
@@ -99,8 +97,6 @@ export default function SecurityVerify() {
       };
     } catch (error) {
       console.log("Device authentication availability error:", error);
-
-      setBiometricAvailable(false);
 
       return {
         securityLevel: LocalAuthentication.SecurityLevel.NONE,
@@ -134,12 +130,12 @@ export default function SecurityVerify() {
        * The phone has no PIN/password/pattern and no
        * enrolled biometric.
        *
-       * Fall back to WalletFlow PIN.
+       * Fall back to P Cash Flow PIN.
        * --------------------------------------------------
        */
 
       if (!deviceSecurityAvailable) {
-        console.log("No device security configured. Using WalletFlow PIN.");
+        console.log("No device security configured. Using P Cash Flow PIN.");
 
         setBiometricFailed(true);
         setPinModalVisible(true);
@@ -158,7 +154,7 @@ export default function SecurityVerify() {
 
       if (biometricAvailable) {
         const result = await LocalAuthentication.authenticateAsync({
-          promptMessage: "Verify your identity to access WalletFlow",
+          promptMessage: "Verify your identity to access P Cash Flow",
 
           /*
            * Android/iOS can use the device credential
@@ -189,14 +185,14 @@ export default function SecurityVerify() {
          *
          * Because the device has security, we can allow
          * them to try again rather than immediately using
-         * WalletFlow PIN.
+         * P Cash Flow PIN.
          */
         console.log("Device authentication failed:", result.error);
 
         setBiometricFailed(true);
 
         /*
-         * We don't immediately show WalletFlow PIN here.
+         * We don't immediately show P Cash Flow PIN here.
          *
          * The device itself has a security mechanism,
          * so retrying device authentication is preferred.
@@ -216,7 +212,7 @@ export default function SecurityVerify() {
       console.log("No biometric enrolled. Attempting device credential.");
 
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: "Verify your identity to access WalletFlow",
+        promptMessage: "Verify your identity to access P Cash Flow",
 
         disableDeviceFallback: false,
 
@@ -235,7 +231,7 @@ export default function SecurityVerify() {
       /*
        * The device has security but authentication failed.
        *
-       * We can now offer WalletFlow PIN as an explicit
+       * We can now offer P Cash Flow PIN as an explicit
        * fallback if you want that behavior.
        */
       setBiometricFailed(true);
@@ -245,7 +241,7 @@ export default function SecurityVerify() {
 
       /*
        * If we can't use the device authentication API,
-       * WalletFlow PIN becomes the fallback.
+       * P Cash Flow PIN becomes the fallback.
        */
       setBiometricFailed(true);
       setPinModalVisible(true);
@@ -261,7 +257,31 @@ export default function SecurityVerify() {
    */
 
   useEffect(() => {
-    authenticateBiometric();
+    const startVerification = async () => {
+      setBiometricLoading(true);
+
+      try {
+        const biometricEnabled = await getStorageItem(
+          STORAGE_KEYS.BIOMETRIC_ENABLED,
+        );
+
+        if (biometricEnabled === "true") {
+          await authenticateBiometric();
+          return;
+        }
+
+        // Users who did not opt in to biometrics verify with their wallet PIN.
+        setBiometricFailed(true);
+        setPinModalVisible(true);
+      } catch {
+        setBiometricFailed(true);
+        setPinModalVisible(true);
+      } finally {
+        setBiometricLoading(false);
+      }
+    };
+
+    void startVerification();
   }, [authenticateBiometric]);
 
   /*
@@ -330,9 +350,9 @@ export default function SecurityVerify() {
       <View className="flex-1 items-center justify-center">
         <View className="w-20 h-20 rounded-full bg-primary/10 items-center justify-center">
           {biometricFailed ? (
-            <LockKeyhole size={38} color="#10644D" />
+            <LockKeyhole size={38} color="#0B5D4A" />
           ) : (
-            <Fingerprint size={38} color="#10644D" />
+            <Fingerprint size={38} color="#0B5D4A" />
           )}
         </View>
 
@@ -342,8 +362,8 @@ export default function SecurityVerify() {
 
         <Text className="mt-3 text-center text-textMuted dark:text-textMuted-dark leading-6">
           {biometricFailed
-            ? "Biometric verification was unsuccessful. Use your PIN to unlock your WalletFlow account."
-            : "Use your fingerprint or Face ID to securely access your WalletFlow account."}
+            ? "Biometric verification was unsuccessful. Use your PIN to unlock your P Cash Flow account."
+            : "Use your fingerprint or Face ID to securely access your P Cash Flow account."}
         </Text>
 
         {biometricFailed && (
@@ -352,7 +372,7 @@ export default function SecurityVerify() {
             onPress={handleRetryBiometric}
             disabled={biometricLoading}
           >
-            <Fingerprint size={20} color="#10644D" />
+            <Fingerprint size={20} color="#0B5D4A" />
 
             <Text className="ml-2 text-primary font-semibold">
               Try biometrics again
@@ -378,7 +398,7 @@ export default function SecurityVerify() {
 
       <View className="pb-10">
         <Text className="text-center text-textMuted dark:text-textMuted-dark text-sm">
-          Your account is protected by WalletFlow security.
+          Your account is protected by P Cash Flow security.
         </Text>
       </View>
 

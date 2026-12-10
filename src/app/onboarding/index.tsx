@@ -1,4 +1,5 @@
-import { Dimensions, FlatList, Pressable, Text, View } from "react-native";
+import { Dimensions, FlatList, Pressable, View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import { useRef, useState } from "react";
 
@@ -12,10 +13,12 @@ import Pagination from "@/components/onboarding/Pagination";
 import { onboardingSlides } from "@/constants/onboarding";
 
 import { setStorageItem, STORAGE_KEYS } from "@/utils/storage";
+import { useTheme } from "@/hooks/use-theme";
 import { router } from "expo-router";
 const { width } = Dimensions.get("window");
 
-export default function index() {
+export default function OnboardingScreen() {
+  const theme = useTheme();
   const [index, setIndex] = useState(0);
 
   const listRef = useRef<FlatList>(null);
@@ -39,7 +42,11 @@ export default function index() {
 
   return (
     <LinearGradient
-      colors={["#FFFFFF", "#F6F8F7", "#E8F5EF"]}
+      colors={
+        theme.isDark
+          ? [theme.background, theme.surface, "#123227"]
+          : ["#FFFFFF", theme.background, "#E4F0EA"]
+      }
       style={{
         flex: 1,
       }}
@@ -50,7 +57,7 @@ export default function index() {
         entering={FadeIn}
         className="
           h-48 w-48
-          bg-[#10644D]/10
+          bg-primary/10
           rounded-full
           absolute right-[-40] top-32
         "
@@ -59,7 +66,7 @@ export default function index() {
       <Animated.View
         className="
           h-52 w-52
-          bg-[#F5C542]/20
+          bg-accent/20
           rounded-full
           absolute left-[-50] bottom-60
         "
@@ -77,16 +84,16 @@ export default function index() {
           className="
             z-20
             px-4 py-2
-            bg-white
+            bg-surface
+            dark:bg-surface-dark
+            border
+            border-border
+            dark:border-border-dark
             rounded-full
             absolute right-6 top-16 shadow
           "
         >
-          <Text
-            className="
-              text-[#10644D] font-semibold
-            "
-          >
+          <Text variant="highlight" className="font-semibold">
             Skip
           </Text>
         </Pressable>
@@ -128,7 +135,7 @@ export default function index() {
         <Pressable
           onPress={next}
           style={{
-            shadowColor: "#10644D",
+            shadowColor: theme.primary,
 
             shadowOpacity: 0.25,
 
@@ -137,7 +144,7 @@ export default function index() {
           className="
             h-16 w-[85%]
             mt-8
-            bg-[#10644D]
+            bg-primary
             rounded-3xl
             items-center justify-center
           "

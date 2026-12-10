@@ -343,7 +343,7 @@ export default function TransactionsScreen() {
           <RefreshControl
             refreshing={isFetching && page === 1}
             onRefresh={handleRefresh}
-            tintColor="#10644D"
+            tintColor="#0B5D4A"
           />
         }
         ListHeaderComponent={renderHeader}
@@ -366,7 +366,7 @@ export default function TransactionsScreen() {
         ListFooterComponent={
           isFetching && !isLoading ? (
             <View className="items-center py-5">
-              <ActivityIndicator size="small" color="#10644D" />
+              <ActivityIndicator size="small" color="#0B5D4A" />
 
               <Text className="mt-2 text-xs text-textMuted dark:text-textMuted-dark">
                 Loading more transactions...
@@ -375,10 +375,10 @@ export default function TransactionsScreen() {
           ) : !hasNextPage && transactions.length > 0 ? (
             <View className="items-center py-5">
               <Text className="text-xs text-textMuted dark:text-textMuted-dark">
-                You've reached the end
+                You&apos;ve reached the end
               </Text>
             </View>
-          ) : null
+          ) : undefined
         }
       />
 
@@ -509,7 +509,7 @@ function TransactionItem({
   const icon = isTransfer ? (
     <ArrowLeftRight size={20} color="#2563EB" strokeWidth={2.2} />
   ) : isIncome ? (
-    <ArrowDownLeft size={20} color="#10644D" strokeWidth={2.2} />
+    <ArrowDownLeft size={20} color="#0B5D4A" strokeWidth={2.2} />
   ) : (
     <ArrowUpRight size={20} color="#DC2626" strokeWidth={2.2} />
   );
@@ -535,7 +535,8 @@ function TransactionItem({
             numberOfLines={1}
             className="font-semibold text-text dark:text-text-dark"
           >
-            {transaction.category ||
+            {transaction.description ||
+              transaction.category ||
               formatTransactionType(transaction.transaction_type)}
           </Text>
 
@@ -549,8 +550,9 @@ function TransactionItem({
 
             <View className="mx-2 h-1 w-1 rounded-full bg-textMuted/50" />
 
-            <Text className="text-xs capitalize text-textMuted dark:text-textMuted-dark">
-              {formatTransactionType(transaction.transaction_type)}
+            <Text className="text-xs text-textMuted dark:text-textMuted-dark">
+              {transaction.category ||
+                formatTransactionType(transaction.transaction_type)}
             </Text>
           </View>
         </View>
@@ -589,7 +591,7 @@ function EmptyTransactions({
   return (
     <View className="mx-5 mt-8 items-center rounded-3xl bg-white px-7 py-10 dark:bg-surface-dark">
       <View className="h-16 w-16 items-center justify-center rounded-full bg-softGreen dark:bg-softGreen-dark">
-        <ArrowDownLeft size={27} color="#10644D" />
+        <ArrowDownLeft size={27} color="#0B5D4A" />
       </View>
 
       <Text className="mt-5 text-lg font-bold text-text dark:text-text-dark">
@@ -638,7 +640,7 @@ function TransactionDetails({
   const icon = isTransfer ? (
     <ArrowLeftRight size={25} color="#2563EB" />
   ) : isIncome ? (
-    <ArrowDownLeft size={25} color="#10644D" />
+    <ArrowDownLeft size={25} color="#0B5D4A" />
   ) : (
     <ArrowUpRight size={25} color="#DC2626" />
   );

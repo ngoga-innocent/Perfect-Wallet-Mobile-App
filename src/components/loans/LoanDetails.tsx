@@ -2,10 +2,10 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import {
   CalendarDays,
@@ -146,7 +146,7 @@ export default function LoanDetailsModal({
               className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-primary py-4"
               onPress={() => onPayment(loan)}
             >
-              <Pencil size={18} color="#10644D" />
+              <Pencil size={18} color="#0B5D4A" />
 
               <Text className="font-bold text-primary">Record Payment</Text>
             </TouchableOpacity>
@@ -180,7 +180,7 @@ export default function LoanDetailsModal({
                 onPress={() => onEdit(loan)}
                 className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-primary py-4"
               >
-                <Pencil size={18} color="#10644D" />
+                <Pencil size={18} color="#0B5D4A" />
 
                 <Text className="font-bold text-primary">Edit</Text>
               </TouchableOpacity>

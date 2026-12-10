@@ -1,23 +1,24 @@
 import {
   ActivityIndicator,
   Modal,
-  Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import { useState } from "react";
 
 import * as LocalAuthentication from "expo-local-authentication";
 
 import { Fingerprint } from "lucide-react-native";
+import { useTheme } from "@/hooks/use-theme";
 
 interface Props {
   visible: boolean;
 
   onClose: () => void;
 
-  onSuccess: () => void;
+  onSuccess: () => void | Promise<void>;
 }
 
 export default function BiometricSetupModal({
@@ -27,6 +28,7 @@ export default function BiometricSetupModal({
 
   onSuccess,
 }: Props) {
+  const theme = useTheme();
   const [loading, setLoading] = useState(false);
 
   const [error, setError] = useState("");
@@ -70,13 +72,13 @@ export default function BiometricSetupModal({
       });
 
       if (result.success) {
-        onSuccess();
+        await onSuccess();
 
         onClose();
       } else {
         setError("Authentication failed. Biometrics were not enabled.");
       }
-    } catch (error) {
+    } catch {
       setError("Something went wrong");
     } finally {
       setLoading(false);
@@ -94,7 +96,8 @@ bg-black/40
       >
         <View
           className="
-bg-white
+bg-surface
+dark:bg-surface-dark
 rounded-t-[40px]
 px-6
 pt-10
@@ -116,28 +119,15 @@ items-center
 justify-center
 "
             >
-              <Fingerprint size={42} color="#10644D" />
+              <Fingerprint size={42} color={theme.highlight} />
             </View>
 
-            <Text
-              className="
-text-2xl
-font-bold
-text-dark
-mt-6
-"
-            >
+            <Text className="mt-6 text-2xl font-bold">
               Enable Biometrics
             </Text>
 
-            <Text
-              className="
-text-center
-text-slate-500
-mt-2
-"
-            >
-              Use Face ID or Fingerprint for faster WalletFlow login
+            <Text variant="secondary" className="mt-2 text-center">
+              Use Face ID or Fingerprint for faster P Cash Flow login
             </Text>
           </View>
 
@@ -186,11 +176,7 @@ items-center
 mt-5
 "
           >
-            <Text
-              className="
-text-slate-500
-"
-            >
+            <Text variant="secondary">
               Cancel
             </Text>
           </TouchableOpacity>

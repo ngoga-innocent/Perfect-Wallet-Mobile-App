@@ -1,9 +1,9 @@
 import {
   TextInput as RNInput,
-  Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import { LucideIcon } from "lucide-react-native";
 
@@ -127,8 +127,8 @@ export default function TextInput({
       {label && (
         <Text
           className="
-          text-textPrimary-dark
-            dark:text-textPrimary
+          text-textPrimary
+            dark:text-textPrimary-dark
             font-semibold
             text-sm
             mb-2
@@ -150,7 +150,9 @@ export default function TextInput({
           border
           rounded-2xl
           px-4
-          ${error ? "border-red-500" : "border-slate-700 dark:border-slate-200"}
+          bg-input
+          dark:bg-input-dark
+          ${error ? "border-red-500" : "border-border dark:border-border-dark"}
           ${!editable ? "opacity-60" : ""}
         `}
       >

@@ -1,5 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, LucideIcon } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 interface LoanSummaryCardProps {
   title: string;
@@ -28,7 +29,7 @@ export default function LoanSummaryCard({
         </Text>
 
         <View className="h-9 w-9 items-center justify-center rounded-full bg-primary/10">
-          <IconComponent size={18} color="#10644D" />
+          <IconComponent size={18} color="#0B5D4A" />
         </View>
       </View>
 

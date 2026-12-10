@@ -1,7 +1,8 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { Wifi } from "lucide-react-native";
 import { useEffect, useRef } from "react";
-import { Animated, Text, View } from "react-native";
+import { Animated, View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 import { useState } from "react";
 interface AccountBalanceCardProps {
   accountName: string;
@@ -64,7 +65,7 @@ export default function AccountBalanceCard({
   return (
     <View className="mx-5 mt-5 overflow-hidden rounded-[28px]">
       <LinearGradient
-        colors={["#10644D", "#087F5B", "#064E3B"]}
+        colors={["#0B5D4A", "#087F5B", "#064E3B"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{

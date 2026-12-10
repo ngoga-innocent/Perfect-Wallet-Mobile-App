@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import {
+  Building2,
   CalendarDays,
   ChevronRight,
   CircleDollarSign,
@@ -8,7 +9,9 @@ import {
   WalletCards,
 } from "lucide-react-native";
 
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, TouchableOpacity, View } from "react-native";
+import Text from "@/components/ui/Text/Text";
+import AppHeader from "@/components/ui/Header/AppHeader";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const sections = [
@@ -19,7 +22,13 @@ const sections = [
         title: "Loans",
         subtitle: "Money you owe and money owed to you",
         icon: CircleDollarSign,
-        onPress: () => router.navigate("/(tabs)/more/loans"),
+        onPress: () => router.push("/(tabs)/more/loans"),
+      },
+      {
+        title: "Businesses",
+        subtitle: "Track business income, expenses and balances",
+        icon: Building2,
+        onPress: () => router.push("/(tabs)/more/business"),
       },
     ],
   },
@@ -30,13 +39,13 @@ const sections = [
         title: "Financial Calendar",
         subtitle: "Upcoming payments and expected income",
         icon: CalendarDays,
-        onPress: () => router.navigate("/(tabs)/more/financial-calendar"),
+        onPress: () => router.push("/(tabs)/more/financial-calendar"),
       },
       {
         title: "Categories",
         subtitle: "Manage income and expense categories",
         icon: Tag,
-        onPress: () => console.log("Category"),
+        onPress: () => router.push("/(tabs)/more/categories"),
       },
     ],
   },
@@ -45,9 +54,9 @@ const sections = [
     items: [
       {
         title: "Settings",
-        subtitle: "Manage your WalletFlow preferences",
+        subtitle: "Manage your P Cash Flow preferences",
         icon: Settings,
-        onPress: () => router.navigate("/(tabs)/more/settings"),
+        onPress: () => router.push("/(tabs)/more/settings"),
       },
     ],
   },
@@ -71,7 +80,7 @@ function MoreMenuItem({
       className="flex-row items-center px-4 py-4"
     >
       <View className="h-12 w-12 items-center justify-center rounded-2xl bg-softGreen dark:bg-softGreen-dark">
-        <Icon size={21} color="#10644D" strokeWidth={2} />
+        <Icon size={21} color="#0B5D4A" strokeWidth={2} />
       </View>
 
       <View className="ml-4 flex-1">
@@ -95,28 +104,14 @@ export default function MoreScreen() {
   const insets = useSafeAreaInsets();
   return (
     <View className="flex-1 bg-background dark:bg-background-dark">
+      <AppHeader title="More"  />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingBottom: insets.bottom * 3.5,
-          paddingTop: insets.top,
         }}
       >
-        {/* Header */}
-        <View className="px-5 pt-6">
-          {/*<Text className="text-sm font-medium text-textMuted dark:text-textMuted-dark">
-            WalletFlow
-          </Text>*/}
-
-          <Text className="mt-1 text-3xl font-bold tracking-tight text-text dark:text-text-dark">
-            More
-          </Text>
-
-          <Text className="mt-2 max-w-[330px] text-sm leading-5 text-textMuted dark:text-textMuted-dark">
-            Manage your financial tools, planning and preferences.
-          </Text>
-        </View>
-
         {/* Financial tools highlight */}
         <View className="mx-5 mt-6 overflow-hidden rounded-[28px] bg-primary">
           <View className="relative p-5">
@@ -187,7 +182,7 @@ export default function MoreScreen() {
         {/* Footer */}
         <View className="items-center px-5 pt-2">
           <Text className="text-xs font-medium text-textMuted dark:text-textMuted-dark">
-            WalletFlow
+            P Cash Flow
           </Text>
 
           <Text className="mt-1 text-xs text-textMuted/60 dark:text-textMuted-dark/60">

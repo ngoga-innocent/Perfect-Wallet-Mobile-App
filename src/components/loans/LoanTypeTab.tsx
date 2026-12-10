@@ -1,4 +1,5 @@
-import { Text, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import type { LoanType } from "@/api/loanApi";
 

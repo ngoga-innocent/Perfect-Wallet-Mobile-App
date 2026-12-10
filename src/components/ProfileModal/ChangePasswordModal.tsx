@@ -3,7 +3,6 @@ import {
   Alert,
   Modal,
   Pressable,
-  ScrollView,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -17,6 +16,7 @@ import {
 } from "lucide-react-native";
 
 import AppView from "@/components/ui/Views/AppView";
+import KeyboardAwareScrollView from "@/components/ui/Keyboard/KeyboardAwareScrollView";
 import Text from "@/components/ui/Text/Text";
 import Input from "@/components/ui/Inputs/TextInput";
 import Button from "@/components/ui/Buttons/PrimaryButton";
@@ -144,7 +144,7 @@ export default function ChangePasswordModal({
           <View className="flex-row items-center justify-between px-5 pt-5 pb-4">
             <View className="flex-row items-center flex-1">
               <View className="w-11 h-11 rounded-2xl bg-primary/10 items-center justify-center mr-3">
-                <KeyRound size={21} color="#10644D" strokeWidth={2} />
+                <KeyRound size={21} color="#0B5D4A" strokeWidth={2} />
               </View>
 
               <View className="flex-1">
@@ -167,9 +167,7 @@ export default function ChangePasswordModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
+          <KeyboardAwareScrollView
             contentContainerStyle={{
               paddingHorizontal: 20,
               paddingBottom: 30,
@@ -179,14 +177,14 @@ export default function ChangePasswordModal({
             <View className="flex-row items-start rounded-2xl bg-primary/5 dark:bg-primary/10 p-4 mb-5">
               <LockKeyhole
                 size={19}
-                color="#10644D"
+                color="#0B5D4A"
                 strokeWidth={2}
                 style={{ marginTop: 1 }}
               />
 
               <Text className="flex-1 ml-3 text-sm leading-5 text-slate-600 dark:text-slate-300">
                 Enter your current password and choose a new secure password for
-                your WalletFlow account.
+                your P Cash Flow account.
               </Text>
             </View>
 
@@ -286,7 +284,7 @@ export default function ChangePasswordModal({
               <View className="flex-row items-center mb-1.5">
                 <Check
                   size={15}
-                  color={newPassword.length >= 8 ? "#10644D" : "#94A3B8"}
+                  color={newPassword.length >= 8 ? "#0B5D4A" : "#94A3B8"}
                 />
 
                 <Text className="ml-2 text-xs text-slate-500 dark:text-slate-400">
@@ -301,7 +299,7 @@ export default function ChangePasswordModal({
                     newPassword &&
                     confirmPassword &&
                     newPassword === confirmPassword
-                      ? "#10644D"
+                      ? "#0B5D4A"
                       : "#94A3B8"
                   }
                 />
@@ -329,7 +327,7 @@ export default function ChangePasswordModal({
                 Cancel
               </Text>
             </Pressable>
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </AppView>
       </AppView>
     </Modal>

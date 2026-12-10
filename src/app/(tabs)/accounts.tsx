@@ -33,7 +33,7 @@ import AppView from "@/components/ui/Views/AppView";
 import LiquidFinancialPattern from "@/components/brand/LiquidFintechPattern";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const PRIMARY = "#10644D";
+const PRIMARY = "#0B5D4A";
 const BLUE = "#2563EB";
 const ORANGE = "#EA580C";
 const PURPLE = "#7C3AED";
@@ -110,7 +110,7 @@ export default function AccountsScreen() {
   };
 
   const handleAccountPress = (id: number) => {
-    router.push(`/(tabs)/account/${id}`);
+    router.push(`/account/${id}`);
   };
   const insets = useSafeAreaInsets();
   return (
@@ -139,7 +139,9 @@ export default function AccountsScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isFetching && !isLoading}
-            onRefresh={refetch}
+            onRefresh={() => {
+              refetch();
+            }}
             tintColor={PRIMARY}
           />
         }

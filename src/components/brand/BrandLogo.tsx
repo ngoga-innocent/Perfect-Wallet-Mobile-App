@@ -36,7 +36,7 @@ export default function BrandLogo({ size = "large" }: Props) {
       >
         <WalletCards
           size={size === "small" ? 32 : size === "medium" ? 45 : 60}
-          color="#10644D"
+          color="#0B5D4A"
           strokeWidth={2.5}
         />
       </Animated.View>

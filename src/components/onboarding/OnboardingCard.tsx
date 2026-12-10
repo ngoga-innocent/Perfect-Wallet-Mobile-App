@@ -3,6 +3,7 @@ import { View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ChartNoAxesCombined, Rocket, WalletCards } from "lucide-react-native";
+import { useTheme } from "@/hooks/use-theme";
 
 const icons = {
   wallet: WalletCards,
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export default function OnboardingCard({ title, description, icon }: Props) {
+  const theme = useTheme();
   const Icon = icons[icon];
 
   return (
@@ -39,12 +41,12 @@ rounded-[70px]
 bg-primary/10
 "
         style={{
-          shadowColor: "#10644D",
+          shadowColor: theme.primary,
           shadowOpacity: 0.15,
           shadowRadius: 25,
         }}
       >
-        <Icon size={90} color="#10644D" strokeWidth={2} />
+        <Icon size={90} color={theme.highlight} strokeWidth={2} />
       </Animated.View>
 
       <Animated.Text
@@ -54,7 +56,8 @@ mt-12
 text-center
 text-4xl
 font-bold
-text-[#0F172A]
+text-textPrimary
+dark:text-textPrimary-dark
 "
       >
         {title}
@@ -67,7 +70,8 @@ mt-5
 text-center
 text-base
 leading-6
-text-gray-500
+text-textSecondary
+dark:text-textSecondary-dark
 "
       >
         {description}

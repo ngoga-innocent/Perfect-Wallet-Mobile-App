@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 export const STORAGE_KEYS = {
   ONBOARDING_COMPLETED: "onboarding_completed",
   ACCESS_TOKEN: "access_token",
+  BIOMETRIC_ENABLED: "biometric_enabled",
 };
 
 export async function getStorageItem(key: string) {

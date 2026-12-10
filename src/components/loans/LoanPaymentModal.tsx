@@ -2,11 +2,11 @@ import {
   ActivityIndicator,
   Modal,
   ScrollView,
-  Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
+import Text from "@/components/ui/Text/Text";
 import { ChevronLeft, ChevronDown, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 
@@ -14,6 +14,7 @@ import { useGetLoansQuery, useRecordLoanPaymentMutation } from "@/api/loanApi";
 import { useGetAccountsQuery } from "@/api/accountApi";
 import type { Loan, LoanType, LoanPaymentRequest } from "@/api/loanApi";
 import { useApiMutation } from "@/hooks/useApiMutation";
+import KeyboardAwareScrollView from "@/components/ui/Keyboard/KeyboardAwareScrollView";
 import { useAlert } from "../ui/Alert/AlertProvider";
 interface LoanPaymentModalProps {
   visible: boolean;
@@ -340,7 +341,7 @@ export default function LoanPaymentModal({
           <View className="mt-2 max-h-64 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
             {isLoadingLoans ? (
               <View className="items-center py-6">
-                <ActivityIndicator color="#10644D" />
+                <ActivityIndicator color="#0B5D4A" />
               </View>
             ) : loans.length === 0 ? (
               <View className="px-4 py-6">
@@ -492,7 +493,7 @@ export default function LoanPaymentModal({
             <View className="mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
               {isLoadingAccounts ? (
                 <View className="items-center py-6">
-                  <ActivityIndicator color="#10644D" />
+                  <ActivityIndicator color="#0B5D4A" />
                 </View>
               ) : (
                 accounts.map((account) => (
@@ -613,9 +614,7 @@ export default function LoanPaymentModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
+          <KeyboardAwareScrollView
             contentContainerStyle={{
               padding: 20,
               paddingBottom: 40,
@@ -624,7 +623,7 @@ export default function LoanPaymentModal({
             {renderStepIndicator()}
 
             {step === 1 ? renderLoanSelection() : renderPaymentDetails()}
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </View>
       </View>
     </Modal>

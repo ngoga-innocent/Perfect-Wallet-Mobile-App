@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Modal, Text, TouchableOpacity, View } from "react-native";
+import { Modal, TouchableOpacity, View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import PinInput from "@/components/ui/Security/PinInput";
 import { router } from "expo-router";
@@ -62,8 +63,8 @@ export default function PinModal({
       <View className="flex-1 bg-primary justify-end">
         <View
           className="
-          bg-background
-            dark:bg-background-dark
+          bg-surface
+            dark:bg-surface-dark
             rounded-t-3xl
             px-6
             pt-7

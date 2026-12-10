@@ -59,17 +59,32 @@ export default function TransactionCard({
 
   const amount = Number(transaction.amount);
 
-  const formattedAmount = new Intl.NumberFormat("en-RW", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount);
+  const currencyCode = currency?.trim().toUpperCase() || "RWF";
 
-  const formattedDate = new Intl.DateTimeFormat("en-RW", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(transaction.transaction_date));
+  let formattedAmount: string;
+
+  try {
+    formattedAmount = new Intl.NumberFormat("en-RW", {
+      style: "currency",
+      currency: currencyCode,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    // Fall back to a plain amount if the currency code is not supported.
+    formattedAmount = `${currencyCode} ${new Intl.NumberFormat("en-RW", {
+      maximumFractionDigits: 0,
+    }).format(amount)}`;
+  }
+
+  const parsedDate = new Date(transaction.transaction_date);
+
+  const formattedDate = Number.isNaN(parsedDate.getTime())
+    ? "—"
+    : new Intl.DateTimeFormat("en-RW", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }).format(parsedDate);
 
   const amountPrefix = isIncome ? "+" : isTransfer || isLoan ? "" : "-";
 
@@ -83,7 +98,7 @@ export default function TransactionCard({
       {/* Transaction icon */}
 
       <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-        <Icon size={20} color="#10644D" strokeWidth={2} />
+        <Icon size={20} color="#0B5D4A" strokeWidth={2} />
       </View>
 
       {/* Transaction information */}
@@ -106,6 +121,8 @@ export default function TransactionCard({
                   transaction.destination_account_name ?? "Unknown"
                 }`
               : transaction.account_name}
+
+            {transaction.category ? ` · ${transaction.category}` : ""}
           </Text>
         </View>
 

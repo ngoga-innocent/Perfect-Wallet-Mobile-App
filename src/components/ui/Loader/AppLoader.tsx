@@ -1,4 +1,4 @@
-import { ActivityIndicator, Text } from "react-native";
+import { ActivityIndicator } from "react-native";
 
 import Animated, {
   FadeIn,
@@ -6,6 +6,9 @@ import Animated, {
   ZoomIn,
   ZoomOut,
 } from "react-native-reanimated";
+
+import Text from "@/components/ui/Text/Text";
+import { COLORS } from "@/constants/theme";
 
 interface Props {
   visible: boolean;
@@ -47,7 +50,7 @@ export default function AppLoader({ visible, message }: Props) {
           items-center
         "
       >
-        <ActivityIndicator size="large" color="#10644D" />
+        <ActivityIndicator size="large" color={COLORS.primary} />
 
         {message && (
           <Text

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { StatusBar } from "expo-status-bar";
 
 import { useColorScheme } from "nativewind";
 
@@ -41,7 +42,7 @@ export function ThemeProvider({ children }: Props) {
     }
 
     loadTheme();
-  }, []);
+  }, [setColorScheme]);
 
   const isDark = colorScheme === "dark";
 
@@ -57,10 +58,6 @@ export function ThemeProvider({ children }: Props) {
     await setMode(isDark ? "light" : "dark");
   };
 
-  console.log("Theme mode:", mode);
-  console.log("NativeWind scheme:", colorScheme);
-  console.log("Is dark:", isDark);
-
   return (
     <ThemeContext.Provider
       value={{
@@ -70,6 +67,7 @@ export function ThemeProvider({ children }: Props) {
         toggleTheme,
       }}
     >
+      <StatusBar style={isDark ? "light" : "dark"} />
       {children}
     </ThemeContext.Provider>
   );

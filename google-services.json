@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "877095120280",
+    "project_id": "p-cash-flow",
+    "storage_bucket": "p-cash-flow.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:877095120280:android:babd04f31232db39b80fed",
+        "android_client_info": {
+          "package_name": "com.ngoga.PerfectWallet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyChwmwaIoIjhf2LePCss0WpfcHv0YbPnYs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

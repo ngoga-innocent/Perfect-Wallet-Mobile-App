@@ -37,7 +37,7 @@ export default function FlowLine() {
         130 90,
         210 30
         "
-        stroke="#F5C542"
+        stroke="#C4A15A"
         strokeWidth="1"
         strokeLinecap="round"
         strokeDasharray="20 20"

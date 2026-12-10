@@ -1,12 +1,16 @@
 // app/update-required.tsx
 
 import React from "react";
-import { View, Text, Pressable, Linking, StyleSheet } from "react-native";
+import { View, Pressable, Linking, StyleSheet } from "react-native";
+import Text from "@/components/ui/Text/Text";
 import { LinearGradient } from "expo-linear-gradient";
 import { Download } from "lucide-react-native";
 import { useLocalSearchParams } from "expo-router";
+import { useTheme } from "@/hooks/use-theme";
 
 export default function UpdateRequiredScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const params = useLocalSearchParams<{
     current?: string;
     latest?: string;
@@ -25,18 +29,22 @@ export default function UpdateRequiredScreen() {
 
   return (
     <LinearGradient
-      colors={["#eef8ff", "#ffffff", "#effcf5"]}
+      colors={
+        theme.isDark
+          ? [theme.background, theme.surface, "#123227"]
+          : ["#FFFFFF", theme.background, "#E4F0EA"]
+      }
       style={styles.container}
     >
       <View style={styles.content}>
         <View style={styles.iconContainer}>
-          <Download size={42} color="#087f5b" />
+          <Download size={42} color={theme.highlight} />
         </View>
 
         <Text style={styles.title}>Update Required</Text>
 
         <Text style={styles.description}>
-          A newer version of PWallet is required to continue. Please update the
+          A newer version of P Cash Flow is required to continue. Please update the
           app to continue using all features.
         </Text>
 
@@ -60,11 +68,11 @@ export default function UpdateRequiredScreen() {
         >
           <Download size={20} color="#fff" />
 
-          <Text style={styles.buttonText}>Update PWallet</Text>
+          <Text style={styles.buttonText}>Update P Cash Flow</Text>
         </Pressable>
 
         <Text style={styles.footer}>
-          Please keep PWallet updated for the latest improvements and security
+          Please keep P Cash Flow updated for the latest improvements and security
           updates.
         </Text>
       </View>
@@ -72,7 +80,8 @@ export default function UpdateRequiredScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ReturnType<typeof useTheme>) =>
+  StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -88,7 +97,7 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: 28,
-    backgroundColor: "#dff7ec",
+    backgroundColor: theme.isDark ? "#17372C" : "#E5F3ED",
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 24,
@@ -97,7 +106,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#082f49",
+    color: theme.text,
     textAlign: "center",
     marginBottom: 12,
   },
@@ -105,7 +114,7 @@ const styles = StyleSheet.create({
   description: {
     fontSize: 16,
     lineHeight: 24,
-    color: "#64748b",
+    color: theme.textLight,
     textAlign: "center",
     maxWidth: 380,
     marginBottom: 28,
@@ -116,7 +125,9 @@ const styles = StyleSheet.create({
     maxWidth: 390,
     flexDirection: "row",
     justifyContent: "space-between",
-    backgroundColor: "#fff",
+    backgroundColor: theme.card,
+    borderWidth: 1,
+    borderColor: theme.border,
     borderRadius: 20,
     padding: 20,
     marginBottom: 28,
@@ -124,14 +135,14 @@ const styles = StyleSheet.create({
 
   label: {
     fontSize: 12,
-    color: "#94a3b8",
+    color: theme.textLight,
     marginBottom: 5,
   },
 
   version: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#0f172a",
+    color: theme.text,
   },
 
   button: {
@@ -139,7 +150,7 @@ const styles = StyleSheet.create({
     maxWidth: 390,
     height: 56,
     borderRadius: 17,
-    backgroundColor: "#087f5b",
+    backgroundColor: theme.primary,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
@@ -154,7 +165,7 @@ const styles = StyleSheet.create({
 
   footer: {
     marginTop: 28,
-    color: "#94a3b8",
+    color: theme.textLight,
     fontSize: 12,
     textAlign: "center",
     maxWidth: 350,

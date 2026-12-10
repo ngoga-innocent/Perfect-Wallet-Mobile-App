@@ -1,7 +1,9 @@
 import { useState } from "react";
 
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
+import Logo from "@/components/common/Logo";
 import AuthLayout from "@/components/ui/AuthLayout";
 
 import PrimaryButton from "@/components/ui/Buttons/PrimaryButton";
@@ -19,8 +21,11 @@ export default function CreatePin() {
           items-center justify-center
         "
       >
+        <Logo size={96} />
+
         <Text
           className="
+            mt-6
             text-3xl font-bold text-white
           "
         >

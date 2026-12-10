@@ -1,12 +1,7 @@
 import { useState } from "react";
 
-import {
-  Dimensions,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { TouchableOpacity, View } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import {
   EyeClosed,
@@ -57,7 +52,7 @@ export default function Register() {
 
       {
         showSuccess: true,
-        successMessage: "Welcome Perfect Wallet Mobile App!",
+        successMessage: "Welcome to P Cash Flow!",
       },
     );
 
@@ -69,86 +64,85 @@ export default function Register() {
       <View className="flex-1">
         <AuthHeader
           title="Create Account"
-          subtitle="Join Perfect Wallet and manage your money"
+          subtitle="Join P Cash Flow and manage your money"
         />
         <AppLoader visible={isLoading} message="Creating your account..." />
 
         <AuthBottomCard>
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            className="flex-1"
-            contentContainerStyle={{
-              paddingBottom: Dimensions.get("window").height * 0.1,
-            }}
-          >
-            <TextInput
-              label="First Name"
-              placeholder="John"
-              value={first_name}
-              onChangeText={setFirstName}
-              icon={User}
-            />
-            <TextInput
-              label="Last Name"
-              placeholder="Doe"
-              value={last_name}
-              onChangeText={setLastName}
-              icon={User}
-            />
+          <TextInput
+            label="First Name"
+            placeholder="John"
+            value={first_name}
+            onChangeText={setFirstName}
+            icon={User}
+            containerClassName="mb-4"
+          />
+          <TextInput
+            label="Last Name"
+            placeholder="Doe"
+            value={last_name}
+            onChangeText={setLastName}
+            icon={User}
+            containerClassName="mb-4"
+          />
 
-            <TextInput
-              label="Email"
-              placeholder="example@email.com"
-              value={email}
-              onChangeText={setEmail}
-              icon={Mail}
-            />
+          <TextInput
+            label="Email"
+            placeholder="example@email.com"
+            value={email}
+            onChangeText={setEmail}
+            icon={Mail}
+            keyboardType="email-address"
+            containerClassName="mb-4"
+          />
 
-            <TextInput
-              label="Phone Number"
-              placeholder="+250..."
-              value={phone}
-              onChangeText={setPhone}
-              icon={Phone}
-            />
+          <TextInput
+            label="Phone Number"
+            placeholder="+250..."
+            value={phone}
+            onChangeText={setPhone}
+            icon={Phone}
+            keyboardType="phone-pad"
+            containerClassName="mb-4"
+          />
 
-            <TextInput
-              label="Password"
-              value={password}
-              onChangeText={setPassword}
-              icon={LockIcon}
-              placeholder="Enter your Password"
-              rightIcon={!showPassword ? EyeClosed : EyeOffIcon}
-              secureTextEntry={showPassword}
-              onRightIconPress={() => setShowPassword((value) => !value)}
-            />
+          <TextInput
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            icon={LockIcon}
+            placeholder="Enter your Password"
+            rightIcon={showPassword ? EyeOffIcon : EyeClosed}
+            secureTextEntry={!showPassword}
+            onRightIconPress={() => setShowPassword((value) => !value)}
+            containerClassName="mb-4"
+          />
 
-            <TextInput
-              label="Password"
-              value={confirm}
-              onChangeText={setConfirm}
-              icon={LockIcon}
-              placeholder="Enter your Password"
-              rightIcon={!showPassword ? EyeClosed : EyeOffIcon}
-              secureTextEntry={showPassword}
-              onRightIconPress={() => setShowPassword((value) => !value)}
-              containerClassName="mb-2"
-            />
+          <TextInput
+            label="Confirm Password"
+            value={confirm}
+            onChangeText={setConfirm}
+            icon={LockIcon}
+            placeholder="Confirm your password"
+            rightIcon={showPassword ? EyeOffIcon : EyeClosed}
+            secureTextEntry={!showPassword}
+            onRightIconPress={() => setShowPassword((value) => !value)}
+            containerClassName="mb-6"
+          />
 
-            <PrimaryButton
-              title="Create Account"
-              loading={isLoading}
-              onPress={() => handleRegister()}
-            />
+          <PrimaryButton
+            title="Create Account"
+            loading={isLoading}
+            onPress={() => handleRegister()}
+          />
 
-            <View className="flex-row justify-center mt-8">
-              <Text className="text-slate-500">Already have an account?</Text>
+          <View className="flex-row justify-center mt-8">
+            <Text className="text-slate-500">Already have an account?</Text>
 
-              <TouchableOpacity onPress={() => router.back()}>
-                <Text className="ml-1 text-primary font-bold">Login</Text>
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
+            <TouchableOpacity onPress={() => router.back()}>
+              <Text className="ml-1 text-primary font-bold">Login</Text>
+            </TouchableOpacity>
+          </View>
         </AuthBottomCard>
       </View>
     </AuthLayout>

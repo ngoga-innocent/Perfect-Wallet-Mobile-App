@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
-  ScrollView,
-  Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
+import Text from "@/components/ui/Text/Text";
 
 import { CalendarDays, Check, ChevronDown, X } from "lucide-react-native";
+import KeyboardAwareScrollView from "@/components/ui/Keyboard/KeyboardAwareScrollView";
 
 import type { CreateLoanRequest, Loan, LoanType } from "@/api/loanApi";
 import { useGetAccountsQuery } from "@/api/accountApi";
@@ -222,10 +220,7 @@ export default function CreateLoanModal({
       transparent
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <View className="flex-1">
         <View className="flex-1 justify-end bg-black/40">
           {/* Background */}
           <Pressable className="absolute inset-0" onPress={onClose} />
@@ -255,9 +250,7 @@ export default function CreateLoanModal({
               </TouchableOpacity>
             </View>
 
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
+            <KeyboardAwareScrollView
               contentContainerStyle={{
                 padding: 20,
                 paddingBottom: 36,
@@ -361,7 +354,7 @@ export default function CreateLoanModal({
                           </View>
 
                           {selected && (
-                            <Check size={18} color="#10644D" strokeWidth={3} />
+                            <Check size={18} color="#0B5D4A" strokeWidth={3} />
                           )}
                         </TouchableOpacity>
                       );
@@ -490,10 +483,10 @@ export default function CreateLoanModal({
                       : "Save Loan"}
                 </Text>
               </TouchableOpacity>
-            </ScrollView>
+            </KeyboardAwareScrollView>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

@@ -16,7 +16,7 @@ export default function Pagination({ current, total }: Props) {
           className={`
 h-2
 rounded-full
-${current === index ? "w-8 bg-[#10644D]" : "w-2 bg-gray-300"}
+${current === index ? "w-8 bg-primary" : "w-2 bg-border dark:bg-border-dark"}
 `}
         />
       ))}

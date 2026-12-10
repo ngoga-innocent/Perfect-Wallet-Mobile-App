@@ -8,7 +8,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { ChevronRight, X } from "lucide-react-native";
 
 import AppView from "@/components/ui/Views/AppView";
@@ -20,7 +23,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 const DRAWER_WIDTH = Math.min(SCREEN_WIDTH * 0.84, 360);
 
-const PRIMARY = "#10644D";
+const PRIMARY = "#0B5D4A";
 const MUTED = "#64748B";
 const DANGER = "#DC2626";
 
@@ -50,7 +53,7 @@ interface AppDrawerProps {
 }
 
 export default function AppDrawer({
-  title = "Perfect Wallet",
+  title = "P Cash Flow",
   subtitle = "Personal finance",
   items = [],
   header,
@@ -58,6 +61,8 @@ export default function AppDrawer({
   closeOnItemPress = true,
 }: AppDrawerProps) {
   const { isOpen, closeDrawer } = useAppDrawer();
+
+  const insets = useSafeAreaInsets();
 
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
 
@@ -154,7 +159,15 @@ export default function AppDrawer({
             elevation: 24,
           }}
         >
-          <SafeAreaView edges={["top", "bottom"]} className="flex-1">
+          <SafeAreaView
+            edges={["bottom"]}
+            className="flex-1"
+            style={{
+              // Keep the brand clear of the status bar/notch even when the
+              // modal does not report a top inset on some Android devices.
+              paddingTop: Math.max(insets.top, 24),
+            }}
+          >
             {/* HEADER */}
 
             {header ?? (
@@ -162,7 +175,7 @@ export default function AppDrawer({
                 <AppView className="flex-row items-center justify-between">
                   <AppView className="flex-1">
                     <Text className="text-2xl font-extrabold tracking-tight text-text dark:text-text-dark">
-                      Perfect<Text className="text-primary">Wallet</Text>
+                      P <Text className="text-primary">Cash Flow</Text>
                     </Text>
 
                     {subtitle ? (
