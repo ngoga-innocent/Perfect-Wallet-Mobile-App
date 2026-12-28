@@ -1,8 +1,11 @@
 import {
+  ActivityIndicator,
+  Modal,
   RefreshControl,
   ScrollView,
   TouchableOpacity,
   Pressable,
+  View,
 } from "react-native";
 
 import {
@@ -15,6 +18,9 @@ import {
   ArrowUpRight,
   ChevronRight,
   PieChart,
+  Pencil,
+  Trash2,
+  X,
 } from "lucide-react-native";
 
 import { useMemo, useState } from "react";
@@ -23,6 +29,7 @@ import { router } from "expo-router";
 import {
   useGetAccountsQuery,
   useDeleteAccountMutation,
+  type Account,
 } from "@/api/accountApi";
 
 import AccountCard from "@/components/account/AccountCard";
@@ -32,6 +39,7 @@ import Text from "@/components/ui/Text/Text";
 import AppView from "@/components/ui/Views/AppView";
 import LiquidFinancialPattern from "@/components/brand/LiquidFintechPattern";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useApiMutation } from "@/hooks/useApiMutation";
 
 const PRIMARY = "#0B5D4A";
 const BLUE = "#2563EB";
@@ -39,7 +47,10 @@ const ORANGE = "#EA580C";
 const PURPLE = "#7C3AED";
 
 export default function AccountsScreen() {
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showAccountForm, setShowAccountForm] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
+  const [menuAccount, setMenuAccount] = useState<Account | null>(null);
+  const [deletingAccount, setDeletingAccount] = useState<Account | null>(null);
   const [showBalance, setShowBalance] = useState(true);
 
   const { data, isLoading, isFetching, isError, refetch } = useGetAccountsQuery(
@@ -49,7 +60,9 @@ export default function AccountsScreen() {
     },
   );
 
-  const [deleteAccount] = useDeleteAccountMutation();
+  const [deleteAccount, { isLoading: isDeleting }] =
+    useDeleteAccountMutation();
+  const { execute } = useApiMutation();
 
   const accounts = data?.results ?? [];
 
@@ -101,11 +114,36 @@ export default function AccountsScreen() {
     return showBalance ? formatCurrency(amount) : "••••••••";
   };
 
-  const handleDelete = async (id: number) => {
-    try {
-      await deleteAccount(id).unwrap();
-    } catch (error) {
-      console.error("Failed to delete account:", error);
+  const openCreateForm = () => {
+    setEditingAccount(null);
+    setShowAccountForm(true);
+  };
+
+  const openEditForm = (account: Account) => {
+    setMenuAccount(null);
+    setEditingAccount(account);
+    setShowAccountForm(true);
+  };
+
+  const closeAccountForm = () => {
+    setShowAccountForm(false);
+    setEditingAccount(null);
+  };
+
+  const handleDelete = async () => {
+    if (!deletingAccount || isDeleting) {
+      return;
+    }
+
+    const accountId = deletingAccount.id;
+
+    const result = await execute(() => deleteAccount(accountId).unwrap(), {
+      showSuccess: true,
+      successMessage: "Account deleted successfully.",
+    });
+
+    if (result.success) {
+      setDeletingAccount(null);
     }
   };
 
@@ -131,7 +169,7 @@ export default function AccountsScreen() {
           // Drawer will be connected here
         }}
         rightIcon={Plus}
-        onRightPress={() => setShowCreateModal(true)}
+        onRightPress={() => openCreateForm()}
       />
 
       <ScrollView
@@ -167,7 +205,7 @@ export default function AccountsScreen() {
 
             <TouchableOpacity
               activeOpacity={0.8}
-              onPress={() => setShowCreateModal(true)}
+              onPress={() => openCreateForm()}
               className="h-11 w-11 items-center justify-center rounded-full bg-primary"
             >
               <Plus size={21} color="#FFFFFF" strokeWidth={2.5} />
@@ -421,7 +459,7 @@ export default function AccountsScreen() {
                 </Text>
 
                 <TouchableOpacity
-                  onPress={() => setShowCreateModal(true)}
+                  onPress={() => openCreateForm()}
                   activeOpacity={0.8}
                   className="mt-6 flex-row items-center rounded-xl bg-primary px-5 py-3"
                 >
@@ -446,7 +484,7 @@ export default function AccountsScreen() {
                 <AccountCard
                   account={account}
                   onPress={() => handleAccountPress(account.id)}
-                  onDelete={() => handleDelete(account.id)}
+                  onMenuPress={() => setMenuAccount(account)}
                 />
               </AppView>
             ))}
@@ -459,7 +497,7 @@ export default function AccountsScreen() {
         {activeAccounts.length > 0 && (
           <TouchableOpacity
             activeOpacity={0.75}
-            onPress={() => setShowCreateModal(true)}
+            onPress={() => openCreateForm()}
             className="mx-5 mt-2 flex-row items-center justify-between rounded-2xl border border-primary/15 bg-primary/5 px-4 py-4"
           >
             <AppView className="flex-row items-center bg-transparent">
@@ -511,9 +549,164 @@ export default function AccountsScreen() {
       {/* ========================================================= */}
 
       <AccountFormModal
-        visible={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
+        key={editingAccount ? `edit-${editingAccount.id}` : "create"}
+        visible={showAccountForm}
+        account={editingAccount}
+        onClose={closeAccountForm}
       />
+
+      {/* ========================================================= */}
+      {/* ACCOUNT OPTIONS MENU */}
+      {/* ========================================================= */}
+
+      <Modal
+        visible={menuAccount !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setMenuAccount(null)}
+      >
+        <View className="flex-1 justify-end">
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={() => setMenuAccount(null)}
+            className="absolute inset-0 bg-black/40"
+          />
+
+          <View className="rounded-t-[32px] bg-background px-5 pb-8 pt-5 dark:bg-background-dark">
+            <View className="mb-5 items-center">
+              <View className="h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-700" />
+            </View>
+
+            <Text className="text-lg font-bold text-text dark:text-text-dark">
+              {menuAccount?.name}
+            </Text>
+
+            <Text className="mt-1 text-sm text-textMuted dark:text-textMuted-dark">
+              Choose an action for this account
+            </Text>
+
+            <TouchableOpacity
+              onPress={() => menuAccount && openEditForm(menuAccount)}
+              activeOpacity={0.8}
+              className="mt-6 flex-row items-center rounded-2xl border border-border bg-white p-4 dark:border-border-dark dark:bg-surface-dark"
+            >
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                <Pencil size={19} color="#0B5D4A" strokeWidth={2} />
+              </View>
+
+              <View className="ml-3 flex-1">
+                <Text className="font-semibold text-text dark:text-text-dark">
+                  Edit account
+                </Text>
+
+                <Text className="mt-0.5 text-xs text-textMuted dark:text-textMuted-dark">
+                  Change the name or account type
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => {
+                const account = menuAccount;
+                setMenuAccount(null);
+                setDeletingAccount(account);
+              }}
+              activeOpacity={0.8}
+              className="mt-3 flex-row items-center rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-900/40 dark:bg-red-950/30"
+            >
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-red-100 dark:bg-red-900/40">
+                <Trash2 size={19} color="#DC2626" strokeWidth={2} />
+              </View>
+
+              <View className="ml-3 flex-1">
+                <Text className="font-semibold text-red-600 dark:text-red-400">
+                  Delete account
+                </Text>
+
+                <Text className="mt-0.5 text-xs text-red-500/80 dark:text-red-400/70">
+                  You will be asked to confirm before deleting
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => setMenuAccount(null)}
+              className="mt-5 items-center rounded-2xl py-3"
+            >
+              <Text className="font-semibold text-textMuted dark:text-textMuted-dark">
+                Cancel
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ========================================================= */}
+      {/* DELETE CONFIRMATION */}
+      {/* ========================================================= */}
+
+      <Modal
+        visible={deletingAccount !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!isDeleting) setDeletingAccount(null);
+        }}
+      >
+        <View className="flex-1 items-center justify-center px-5 bg-black/40">
+          <View className="w-full rounded-3xl bg-background p-6 dark:bg-background-dark">
+            <View className="h-12 w-12 items-center justify-center rounded-full bg-red-100 dark:bg-red-950/40">
+              <Trash2 size={24} color="#DC2626" />
+            </View>
+
+            <Text className="mt-4 text-lg font-bold text-text dark:text-text-dark">
+              Delete account?
+            </Text>
+
+            <Text className="mt-2 text-sm leading-5 text-textMuted dark:text-textMuted-dark">
+              Are you sure you want to delete{" "}
+              <Text className="font-semibold text-text dark:text-text-dark">
+                {deletingAccount?.name}
+              </Text>
+              ? This action cannot be undone.
+            </Text>
+
+            <View className="mt-6 flex-row gap-3">
+              <TouchableOpacity
+                onPress={() => setDeletingAccount(null)}
+                disabled={isDeleting}
+                className="flex-1 items-center rounded-2xl border border-border bg-white py-3.5 dark:border-border-dark dark:bg-surface-dark"
+              >
+                <Text className="font-semibold text-text dark:text-text-dark">
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleDelete}
+                disabled={isDeleting}
+                className="flex-1 flex-row items-center justify-center rounded-2xl bg-red-600 py-3.5"
+              >
+                {isDeleting && (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                )}
+
+                <Text className="ml-1 font-semibold text-white">
+                  {isDeleting ? "Deleting..." : "Delete"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => setDeletingAccount(null)}
+              disabled={isDeleting}
+              className="mt-3 items-center py-2"
+            >
+              <X size={18} color="#94A3B8" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </AppView>
   );
 }

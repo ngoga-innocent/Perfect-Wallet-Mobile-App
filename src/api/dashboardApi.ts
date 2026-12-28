@@ -37,6 +37,7 @@ export type DashboardTransaction = {
   id: number;
   type: "income" | "expense" | "transfer";
   amount: string;
+  fee?: string;
   description: string;
   date: string;
   account_name: string | null;

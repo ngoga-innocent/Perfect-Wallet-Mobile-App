@@ -7,54 +7,84 @@ import TextInput from "../ui/Inputs/TextInput";
 import {
   ACCOUNT_TYPES,
   useCreateAccountMutation,
+  useUpdateAccountMutation,
+  type Account,
   type AccountType,
 } from "@/api/accountApi";
+import { useApiMutation } from "@/hooks/useApiMutation";
 
 interface AccountFormModalProps {
   visible: boolean;
+  account?: Account | null;
   onClose: () => void;
 }
 
 export default function AccountFormModal({
   visible,
+  account = null,
   onClose,
 }: AccountFormModalProps) {
-  const [name, setName] = useState("");
-  const [accountType, setAccountType] = useState<AccountType | null>(null);
+  const isEditing = account !== null;
 
-  const [createAccount, { isLoading }] = useCreateAccountMutation();
+  const [name, setName] = useState(account?.name ?? "");
+  const [accountType, setAccountType] = useState<AccountType | null>(
+    account?.account_type ?? null,
+  );
 
-  const resetForm = () => {
-    setName("");
-    setAccountType(null);
+  const [createAccount, { isLoading: isCreating }] = useCreateAccountMutation();
+  const [updateAccount, { isLoading: isUpdating }] = useUpdateAccountMutation();
+  const { execute } = useApiMutation();
+
+  const isLoading = isCreating || isUpdating;
+
+  const syncForm = () => {
+    setName(account?.name ?? "");
+    setAccountType(account?.account_type ?? null);
   };
 
   const handleClose = () => {
     if (isLoading) return;
 
-    resetForm();
+    syncForm();
     onClose();
   };
 
-  const handleCreate = async () => {
+  const handleSubmit = async () => {
     const trimmedName = name.trim();
 
-    if (!trimmedName || !accountType) {
+    if (!trimmedName || !accountType || isLoading) {
       return;
     }
 
-    try {
-      await createAccount({
-        name: trimmedName,
-        account_type: accountType,
-        currency: "RWF",
-      }).unwrap();
+    const result = await execute(
+      () =>
+        isEditing
+          ? updateAccount({
+              id: account.id,
+              data: {
+                name: trimmedName,
+                account_type: accountType,
+              },
+            }).unwrap()
+          : createAccount({
+              name: trimmedName,
+              account_type: accountType,
+              currency: "RWF",
+            }).unwrap(),
+      {
+        showSuccess: true,
+        successMessage: isEditing
+          ? "Account updated successfully."
+          : "Account created successfully.",
+      },
+    );
 
-      resetForm();
-      onClose();
-    } catch (error) {
-      console.error("Failed to create account:", error);
+    if (!result.success) {
+      return;
     }
+
+    syncForm();
+    onClose();
   };
 
   const canSubmit =
@@ -65,6 +95,7 @@ export default function AccountFormModal({
       visible={visible}
       transparent
       animationType="slide"
+      onShow={syncForm}
       onRequestClose={handleClose}
     >
       <View className="flex-1 justify-end">
@@ -81,11 +112,13 @@ export default function AccountFormModal({
           <View className="flex-row items-center justify-between">
             <View className="flex-1 pr-4">
               <Text className="text-xl font-bold text-text dark:text-text-dark">
-                Add account
+                {isEditing ? "Edit account" : "Add account"}
               </Text>
 
               <Text className="mt-1 text-sm leading-5 text-textMuted dark:text-textMuted-dark">
-                Add a place where you keep or manage your money.
+                {isEditing
+                  ? "Update the name or type of this account."
+                  : "Add a place where you keep or manage your money."}
               </Text>
             </View>
 
@@ -109,10 +142,8 @@ export default function AccountFormModal({
                 value={name}
                 onChangeText={setName}
                 placeholder="e.g. BK Account"
-                // placeholderTextColor="#94A3B8"
                 autoCapitalize="words"
                 returnKeyType="done"
-                // className="rounded-2xl border border-border bg-white px-4 py-4 text-text dark:border-border-dark dark:bg-surface-dark dark:text-text-dark"
               />
             </View>
 
@@ -160,27 +191,31 @@ export default function AccountFormModal({
 
               <View className="rounded-2xl border border-border bg-white px-4 py-4 dark:border-border-dark dark:bg-surface-dark">
                 <Text className="font-semibold text-text dark:text-text-dark">
-                  RWF
+                  {account?.currency ?? "RWF"}
                 </Text>
 
                 <Text className="mt-1 text-xs text-textMuted dark:text-textMuted-dark">
-                  Rwandan Franc
+                  {isEditing
+                    ? "Currency cannot be changed for an existing account."
+                    : "Rwandan Franc"}
                 </Text>
               </View>
             </View>
 
-            {/* Information */}
-            <View className="mt-5 rounded-2xl bg-primary/10 p-4">
-              <Text className="text-sm leading-5 text-text dark:text-text-dark">
-                New accounts start with a balance of{" "}
-                <Text className="font-bold">RWF 0</Text>. Your balance will
-                change automatically as you record transactions.
-              </Text>
-            </View>
+            {/* Information (create only) */}
+            {!isEditing && (
+              <View className="mt-5 rounded-2xl bg-primary/10 p-4">
+                <Text className="text-sm leading-5 text-text dark:text-text-dark">
+                  New accounts start with a balance of{" "}
+                  <Text className="font-bold">RWF 0</Text>. Your balance will
+                  change automatically as you record transactions.
+                </Text>
+              </View>
+            )}
 
-            {/* Create */}
+            {/* Submit */}
             <TouchableOpacity
-              onPress={handleCreate}
+              onPress={handleSubmit}
               disabled={!canSubmit}
               activeOpacity={0.8}
               className={`mt-7 items-center rounded-2xl py-4 ${
@@ -188,7 +223,13 @@ export default function AccountFormModal({
               }`}
             >
               <Text className="font-bold text-white">
-                {isLoading ? "Creating..." : "Create account"}
+                {isLoading
+                  ? isEditing
+                    ? "Saving..."
+                    : "Creating..."
+                  : isEditing
+                    ? "Save changes"
+                    : "Create account"}
               </Text>
             </TouchableOpacity>
           </KeyboardAwareScrollView>

@@ -8,18 +8,24 @@ import AuthLayout from "@/components/ui/AuthLayout";
 
 import PrimaryButton from "@/components/ui/Buttons/PrimaryButton";
 import PinInput from "@/components/ui/Security/PinInput";
+import KeyboardAwareScrollView from "@/components/ui/Keyboard/KeyboardAwareScrollView";
 
 export default function CreatePin() {
   const [pin, setPin] = useState("");
 
   return (
     <AuthLayout>
-      <View
-        className="
-          flex-1
-          px-8
-          items-center justify-center
-        "
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingHorizontal: 32,
+          paddingVertical: 24,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
         <Logo size={96} />
 
@@ -43,7 +49,7 @@ export default function CreatePin() {
 
         <View
           className="
-            mt-10
+            mt-8
           "
         >
           <PinInput value={pin} onChange={setPin} />
@@ -63,7 +69,7 @@ export default function CreatePin() {
             }}
           />
         </View>
-      </View>
+      </KeyboardAwareScrollView>
     </AuthLayout>
   );
 }

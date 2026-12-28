@@ -7,7 +7,9 @@ import { Platform } from "react-native";
 export async function getExpoPushToken(): Promise<string | null> {
   try {
     if (!Device.isDevice) {
-      // console.log("Push notifications require a physical device.");
+      if (__DEV__) {
+        console.log("Push notifications require a physical device.");
+      }
 
       return null;
     }
@@ -43,9 +45,13 @@ export async function getExpoPushToken(): Promise<string | null> {
       projectId,
     });
 
+    if (__DEV__) {
+      console.log("Expo push token:", tokenResponse.data);
+    }
+
     return tokenResponse.data;
-  } catch {
-    // console.error("Failed to get Expo push token:", error);
+  } catch (error) {
+    console.error("Failed to get Expo push token:", error);
 
     return null;
   }

@@ -59,7 +59,7 @@ export default function AppAlert({ type, title, message, onClose }: Props) {
   const translateX = useSharedValue(0);
 
   useEffect(() => {
-    const timer = setTimeout(onClose, 10000);
+    const timer = setTimeout(onClose, 2000);
 
     return () => clearTimeout(timer);
   }, [onClose]);

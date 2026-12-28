@@ -1,4 +1,4 @@
-import { Pressable, View } from "react-native";
+import { Pressable, View, useWindowDimensions } from "react-native";
 import Text from "@/components/ui/Text/Text";
 
 interface Props {
@@ -7,11 +7,27 @@ interface Props {
   onChange: (value: string) => void;
 }
 
+const BACKSPACE = "⌫";
+
 export default function PinInput({ value, onChange }: Props) {
-  const numbers = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "⌫"];
+  const { width, height } = useWindowDimensions();
+  const isCompact = height < 760;
+  const isVeryCompact = height < 680;
+
+  const keySize = Math.min(
+    80,
+    Math.max(isVeryCompact ? 56 : 64, Math.floor(width * (isVeryCompact ? 0.17 : 0.2))),
+  );
+  const keyMargin = isVeryCompact ? 6 : 8;
+  const keyFontSize = isVeryCompact ? 22 : 26;
+  const dotSize = isVeryCompact ? 12 : 16;
+  const dotGap = isVeryCompact ? 10 : 16;
+  const dotsMarginBottom = isVeryCompact ? 20 : isCompact ? 28 : 40;
+
+  const numbers = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", BACKSPACE];
 
   const handlePress = (num: string) => {
-    if (num === "⌫") {
+    if (num === BACKSPACE) {
       onChange(value.slice(0, -1));
 
       return;
@@ -25,48 +41,51 @@ export default function PinInput({ value, onChange }: Props) {
   return (
     <View>
       <View
-        className="
-          flex-row
-          mb-10
-          justify-center gap-4
-        "
+        style={{
+          flexDirection: "row",
+          justifyContent: "center",
+          alignItems: "center",
+          marginBottom: dotsMarginBottom,
+          gap: dotGap,
+        }}
       >
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <View
             key={i}
-            className={`
-              w-4 h-4
-              rounded-full
-              ${value.length > i ? "bg-orange" : "bg-slate-300"}
-            `}
+            style={{
+              width: dotSize,
+              height: dotSize,
+              borderRadius: dotSize / 2,
+            }}
+            className={value.length > i ? "bg-orange" : "bg-slate-300"}
           />
         ))}
       </View>
 
       <View
-        className="
-          flex-row flex-wrap
-          justify-center
-        "
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          alignSelf: "center",
+          maxWidth: (keySize + keyMargin * 2) * 3,
+        }}
       >
         {numbers.map((num, index) => (
           <Pressable
             key={index}
             onPress={() => handlePress(num)}
-            className="
-              w-[20vw] h-20
-              m-2
-              bg-primary
-              text-white
-              rounded-full
-              shadow-sm
-              items-center justify-center
-            "
+            className="bg-primary items-center justify-center shadow-sm"
+            style={{
+              width: keySize,
+              height: keySize,
+              margin: keyMargin,
+              borderRadius: keySize / 2,
+            }}
           >
             <Text
-              className="
-                text-2xl font-semibold text-white
-              "
+              className="font-semibold text-white"
+              style={{ fontSize: keyFontSize, lineHeight: keyFontSize + 4 }}
             >
               {num}
             </Text>

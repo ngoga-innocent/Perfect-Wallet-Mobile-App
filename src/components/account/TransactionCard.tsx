@@ -58,6 +58,10 @@ export default function TransactionCard({
   const isLoan = transactionType === "loan";
 
   const amount = Number(transaction.amount);
+  const fee = Number(transaction.fee ?? 0);
+  const showFee =
+    fee > 0 &&
+    (transactionType === "expense" || transactionType === "transfer");
 
   const currencyCode = currency?.trim().toUpperCase() || "RWF";
 
@@ -142,6 +146,12 @@ export default function TransactionCard({
           {amountPrefix}
           {formattedAmount}
         </Text>
+
+        {showFee && (
+          <Text className="mt-0.5 text-[10px] font-medium text-orange">
+            Fee: {fee.toLocaleString()} {currencyCode}
+          </Text>
+        )}
 
         <Text className="mt-1 text-[10px] font-medium uppercase tracking-wide text-textMuted dark:text-textMuted-dark">
           {config.label}

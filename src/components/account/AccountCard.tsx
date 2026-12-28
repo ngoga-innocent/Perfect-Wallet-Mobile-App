@@ -15,7 +15,7 @@ import type { Account } from "@/api/accountApi";
 
 interface AccountCardProps {
   account: Account;
-  onDelete: () => void;
+  onMenuPress: () => void;
   onPress: () => void;
 }
 
@@ -99,7 +99,7 @@ const formatAccountType = (type?: string) => {
 
 export default function AccountCard({
   account,
-  onDelete,
+  onMenuPress,
   onPress,
 }: AccountCardProps) {
   const theme = getAccountTheme(account.account_type);
@@ -175,8 +175,10 @@ export default function AccountCard({
             activeOpacity={0.7}
             onPress={(event) => {
               event.stopPropagation?.();
-              onDelete();
+              onMenuPress();
             }}
+            accessibilityRole="button"
+            accessibilityLabel={`Options for ${account.name}`}
             className="ml-2 h-9 w-9 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800"
           >
             <MoreVertical size={18} color="#64748B" strokeWidth={2} />

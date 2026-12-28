@@ -6,7 +6,6 @@ import {
   ChevronDown,
   CircleDollarSign,
   Filter,
-  Plus,
   PlusCircle,
   Search,
   SlidersHorizontal,
@@ -23,7 +22,7 @@ import {
 import Text from "@/components/ui/Text/Text";
 import View from "@/components/ui/Views/AppView";
 import TextInput from "@/components/ui/Inputs/TextInput";
-import { useMemo, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import TransactionFormModal from "@/components/account/TransactionFormModal";
 import {
@@ -32,7 +31,6 @@ import {
   useGetTransactionStatsQuery,
 } from "@/api/transactionApi";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import WaterDropPattern from "@/components/brand/WaterDropPattern";
 import LiquidFinancialPattern from "@/components/brand/LiquidFintechPattern";
 import AppHeader from "@/components/ui/Header/AppHeader";
 type FilterType = "all" | "income" | "expense" | "transfer";
@@ -52,13 +50,32 @@ export default function TransactionsScreen() {
     useState<Transaction | null>(null);
 
   const [page, setPage] = useState(1);
-  const [allTransactions, setAllTransactions] = useState<Transaction[]>([]);
 
   const insets = useSafeAreaInsets();
 
+  /**
+   * Debounce the search box so typing doesn't fire a request per keystroke,
+   * and reset pagination whenever the effective search changes.
+   */
+  useEffect(() => {
+    const nextSearch = search.trim();
+
+    if (nextSearch === debouncedSearch) {
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      setDebouncedSearch(nextSearch);
+      setPage(1);
+    }, 350);
+
+    return () => clearTimeout(timeout);
+  }, [search, debouncedSearch]);
+
   const transactionQuery = {
     page,
-    transaction_type: activeFilter === "all" ? undefined : activeFilter,
+    transaction_type:
+      !activeFilter || activeFilter === "all" ? undefined : activeFilter,
     search: debouncedSearch || undefined,
     ordering:
       sort === "newest"
@@ -71,34 +88,31 @@ export default function TransactionsScreen() {
   };
 
   const { data, isLoading, isFetching, error, refetch } =
-    useGetTransactionsQuery(transactionQuery);
-
-  useEffect(() => {
-    if (!data?.results) {
-      return;
-    }
-
-    if (page === 1) {
-      setAllTransactions(data.results);
-      return;
-    }
-
-    setAllTransactions((previous) => {
-      const existingIds = new Set(previous.map((item) => item.id));
-
-      const newTransactions = data.results.filter(
-        (item) => !existingIds.has(item.id),
-      );
-
-      return [...previous, ...newTransactions];
+    useGetTransactionsQuery(transactionQuery, {
+      // Filter/sort changes should always hit the API, even when the
+      // previous filter's response is still cached.
+      refetchOnMountOrArgChange: true,
     });
-  }, [data, page]);
 
-  const transactions = allTransactions;
-  useEffect(() => {
+  const transactions = data?.results ?? [];
+
+  const applyTransactionFilter = (nextFilter: FilterType) => {
+    if (nextFilter === activeFilter) {
+      return;
+    }
+
+    setActiveFilter(nextFilter);
     setPage(1);
-    setAllTransactions([]);
-  }, [activeFilter, debouncedSearch, sort]);
+  };
+
+  const applySort = (nextSort: SortType) => {
+    if (nextSort === sort) {
+      return;
+    }
+
+    setSort(nextSort);
+    setPage(1);
+  };
   // console.log("Transactions", transactions);
   const hasNextPage = Boolean(data?.next);
   const loadMoreTransactions = () => {
@@ -115,20 +129,29 @@ export default function TransactionsScreen() {
    * passed directly to useGetTransactionsQuery instead.
    */
 
-  const { data: stats, isFetching: isStatsFetching } =
-    useGetTransactionStatsQuery({
+  const { data: stats } = useGetTransactionStatsQuery(
+    {
       search: debouncedSearch || undefined,
-    });
-  console.log("Stats", stats);
+    },
+    {
+      refetchOnMountOrArgChange: true,
+    },
+  );
+
   const incomeCount = stats?.data?.income ?? 0;
   const expenseCount = stats?.data?.expense ?? 0;
   const transferCount = stats?.data?.transfer ?? 0;
   const totalCount = stats?.data?.total ?? 0;
   const handleRefresh = async () => {
-    setPage(1);
-    setAllTransactions([]);
+    if (page === 1) {
+      await refetch();
 
-    await refetch();
+      return;
+    }
+
+    // Resetting to page 1 changes the query args, which forceRefetch turns
+    // into a fresh page-1 request that replaces the accumulated list.
+    setPage(1);
   };
   const renderHeader = () => (
     <>
@@ -217,7 +240,7 @@ export default function TransactionsScreen() {
             showsHorizontalScrollIndicator={false}
             data={[
               {
-                key: "",
+                key: "all",
                 label: "All",
                 count: totalCount,
               },
@@ -243,14 +266,14 @@ export default function TransactionsScreen() {
                 label={item.label}
                 count={item.count}
                 active={activeFilter === item.key}
-                onPress={() => setActiveFilter(item.key as FilterType)}
+                onPress={() => applyTransactionFilter(item.key as FilterType)}
               />
             )}
           />
 
           <Pressable
             onPress={() => setShowFilters(true)}
-            className="ml-2 h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-surface-dark"
+            className="ml-2 h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white dark:border-white/10 dark:bg-surface-dark"
           >
             <SlidersHorizontal size={18} color="#64748B" />
           </Pressable>
@@ -359,12 +382,13 @@ export default function TransactionsScreen() {
             filter={activeFilter}
             onClear={() => {
               setSearch("");
+              setPage(1);
               setActiveFilter("all");
             }}
           />
         }
         ListFooterComponent={
-          isFetching && !isLoading ? (
+          isFetching && page > 1 ? (
             <View className="items-center py-5">
               <ActivityIndicator size="small" color="#0B5D4A" />
 
@@ -400,7 +424,7 @@ export default function TransactionsScreen() {
       <FilterModal
         visible={showFilters}
         sort={sort}
-        onSortChange={setSort}
+        onSortChange={applySort}
         onClose={() => setShowFilters(false)}
       />
       {/* Create Transaction FormModal*/}
@@ -450,19 +474,23 @@ function FilterChip({
   return (
     <Pressable
       onPress={onPress}
-      className={`mr-2 h-10 flex-row items-center rounded-full px-4 ${
+      className={`mr-2 h-10 flex-row items-center rounded-full border px-4 ${
         active
-          ? "bg-primary"
-          : "border border-background/30 dark:border-white/30"
+          ? "border-primary bg-primary"
+          : "border-slate-200 bg-white dark:border-white/10 dark:bg-surface-dark"
       }`}
     >
-      <Text className={`text-sm font-semibold ${active ? "text-white" : ""}`}>
+      <Text
+        className={`text-sm font-semibold ${
+          active ? "text-white" : "text-text dark:text-text-dark"
+        }`}
+      >
         {label}
       </Text>
 
       <View
         className={`ml-2 min-w-[20px] items-center rounded-full px-1.5 py-0.5 ${
-          active ? "bg-white/15" : "bg-background dark:bg-background-dark"
+          active ? "bg-white/15" : "bg-slate-100 dark:bg-white/10"
         }`}
       >
         <Text
@@ -515,6 +543,7 @@ function TransactionItem({
   );
 
   const prefix = isIncome ? "+" : isExpense ? "-" : "";
+  const fee = Number(transaction.fee ?? 0);
 
   return (
     <Pressable
@@ -564,9 +593,15 @@ function TransactionItem({
             {Number(transaction.amount).toLocaleString()} RWF
           </Text>
 
-          <Text className="mt-1 text-[10px] text-textMuted dark:text-textMuted-dark">
-            View details
-          </Text>
+          {fee > 0 ? (
+            <Text className="mt-1 text-[10px] font-medium text-orange">
+              Fee: {fee.toLocaleString()} RWF
+            </Text>
+          ) : (
+            <Text className="mt-1 text-[10px] text-textMuted dark:text-textMuted-dark">
+              View details
+            </Text>
+          )}
         </View>
       </View>
     </Pressable>
@@ -646,6 +681,10 @@ function TransactionDetails({
   );
 
   const prefix = isIncome ? "+" : isExpense ? "-" : "";
+  const fee = Number(transaction.fee ?? 0);
+  const amount = Number(transaction.amount);
+  const hasDeductedFee = fee > 0 && (isExpense || isTransfer);
+  const totalDeducted = amount + fee;
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
@@ -680,12 +719,19 @@ function TransactionDetails({
 
             <Text className="mt-4 text-3xl font-bold text-text dark:text-text-dark">
               {prefix}
-              {Number(transaction.amount).toLocaleString()} RWF
+              {amount.toLocaleString()} RWF
             </Text>
 
             <Text className="mt-1 capitalize text-textMuted dark:text-textMuted-dark">
               {formatTransactionType(transaction.transaction_type)}
             </Text>
+
+            {hasDeductedFee && (
+              <Text className="mt-2 text-xs font-semibold text-orange">
+                Total deducted: {totalDeducted.toLocaleString()} RWF (incl.{" "}
+                {fee.toLocaleString()} RWF fee)
+              </Text>
+            )}
           </View>
 
           {/* Details */}
@@ -715,9 +761,23 @@ function TransactionDetails({
 
             <DetailRow
               label="Amount"
-              value={`${Number(transaction.amount).toLocaleString()} RWF`}
-              last
+              value={`${amount.toLocaleString()} RWF`}
+              last={!hasDeductedFee}
             />
+
+            {hasDeductedFee && (
+              <>
+                <DetailRow
+                  label="Transaction fee"
+                  value={`${fee.toLocaleString()} RWF`}
+                />
+                <DetailRow
+                  label="Total deducted"
+                  value={`${totalDeducted.toLocaleString()} RWF`}
+                  last
+                />
+              </>
+            )}
           </View>
         </View>
       </View>
@@ -855,10 +915,10 @@ function SortOption({
   return (
     <Pressable
       onPress={onPress}
-      className={`mb-2 flex-row items-center justify-between rounded-2xl px-4 py-4 ${
+      className={`mb-2 flex-row items-center justify-between rounded-2xl border px-4 py-4 ${
         active
-          ? "bg-softGreen dark:bg-softGreen-dark"
-          : "bg-white dark:bg-surface-dark"
+          ? "border-primary bg-softGreen dark:border-primary dark:bg-softGreen-dark"
+          : "border-slate-200 bg-white dark:border-white/10 dark:bg-surface-dark"
       }`}
     >
       <Text

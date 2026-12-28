@@ -93,6 +93,7 @@ export default function TransactionFormModal({
   );
 
   const [amount, setAmount] = useState("");
+  const [fee, setFee] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<Category | null>(null);
   const [categoryPickerVisible, setCategoryPickerVisible] = useState(false);
@@ -163,6 +164,7 @@ export default function TransactionFormModal({
     setType(parentTransactionKind ?? "expense");
     setSelectedAccount(parentAccount ?? null);
     setAmount("");
+    setFee("");
     setDescription("");
     setCategory(null);
     setCategoryPickerVisible(false);
@@ -195,6 +197,7 @@ export default function TransactionFormModal({
     }
 
     setAmount("");
+    setFee("");
     setDescription("");
     setCategory(null);
     setCategoryPickerVisible(false);
@@ -209,6 +212,13 @@ export default function TransactionFormModal({
 
   const handleTypeChange = (newType: TransactionType) => {
     setType(newType);
+
+    /*
+     * Fees only apply to expenses and transfers, never income.
+     */
+    if (newType === "income") {
+      setFee("");
+    }
 
     /*
      * Destination only applies to transfers.
@@ -286,10 +296,16 @@ export default function TransactionFormModal({
     setBusinessPickerVisible(false);
   };
 
-  const handleSubmit = async () => {
-    const numericAmount = Number(amount);
+  const numericAmount = Number(amount);
+  const numericFee = fee.trim() === "" ? 0 : Number(fee);
+  const hasValidFee = Number.isFinite(numericFee) && numericFee >= 0;
+  const supportsFee = type === "expense" || type === "transfer";
 
-    if (!amount || numericAmount <= 0) {
+  const handleSubmit = async () => {
+    if (!amount || !Number.isFinite(numericAmount) || numericAmount <= 0) {
+      return;
+    }
+    if (supportsFee && !hasValidFee) {
       return;
     }
     if (!sourceAccount) {
@@ -309,6 +325,7 @@ export default function TransactionFormModal({
             account: sourceAccount.id,
             transaction_type: type,
             amount: numericAmount.toFixed(2),
+            ...(supportsFee ? { fee: numericFee.toFixed(2) } : {}),
             category_id: type === "transfer" ? null : (category?.id ?? null),
             business:
               type === "transfer" ? null : (selectedBusiness?.id ?? null),
@@ -338,6 +355,7 @@ export default function TransactionFormModal({
        * Reset after successful creation.
        */
       setAmount("");
+      setFee("");
       setDescription("");
       setCategory(null);
       setSelectedBusiness(null);
@@ -354,13 +372,15 @@ export default function TransactionFormModal({
     }
   };
 
-  const hasValidAmount = amount.trim().length > 0 && Number(amount) > 0;
-
-  // const hasValidAmount = amount.trim().length > 0 && Number(amount) > 0;
+  const hasValidAmount =
+    amount.trim().length > 0 &&
+    Number.isFinite(numericAmount) &&
+    numericAmount > 0;
 
   const canSubmit =
     !!sourceAccount &&
     hasValidAmount &&
+    (!supportsFee || hasValidFee) &&
     !isLoading &&
     businessCurrencyMatches &&
     (type !== "transfer" || destinationAccount !== null);
@@ -572,6 +592,66 @@ export default function TransactionFormModal({
                 />
               </View>
             </View>
+
+            {/* Transaction fee (expense and transfer only) */}
+
+            {supportsFee && (
+              <View className="mt-5">
+                <View className="mb-2 flex-row items-center justify-between">
+                  <Text className="text-sm font-semibold text-text dark:text-text-dark">
+                    Transaction fee
+                  </Text>
+
+                  <Text className="text-xs text-textMuted dark:text-textMuted-dark">
+                    Optional
+                  </Text>
+                </View>
+
+                <View className="flex-row items-center rounded-2xl border border-border bg-white px-4 dark:border-border-dark dark:bg-surface-dark">
+                  <Text className="mr-2 font-semibold text-textMuted dark:text-textMuted-dark">
+                    {sourceAccount?.currency ?? "Rwf"}
+                  </Text>
+
+                  <TextInput
+                    value={fee}
+                    onChangeText={setFee}
+                    editable={!isLoading}
+                    keyboardType="decimal-pad"
+                    placeholder="0"
+                    placeholderTextColor="#94A3B8"
+                    className="flex-1 py-4 text-lg font-semibold text-text dark:text-text-dark"
+                  />
+                </View>
+
+                <Text className="mt-2 text-xs text-textMuted dark:text-textMuted-dark">
+                  Provider charges (mobile money, bank, or transfer fees) are
+                  added to the amount deducted from your account.
+                </Text>
+
+                {!hasValidFee && (
+                  <Text className="mt-2 text-xs text-red-600 dark:text-red-400">
+                    Enter a valid fee of 0 or more.
+                  </Text>
+                )}
+              </View>
+            )}
+
+            {/* Total deducted preview */}
+
+            {supportsFee && hasValidAmount && hasValidFee && (
+              <View className="mt-4 flex-row items-center justify-between rounded-2xl bg-primary/10 px-4 py-3">
+                <Text className="text-sm font-semibold text-text dark:text-text-dark">
+                  {type === "transfer"
+                    ? "Total deducted from account"
+                    : "Total to be deducted"}
+                </Text>
+
+                <Text className="text-sm font-bold text-primary">
+                  {(numericAmount + numericFee).toLocaleString()}{" "}
+                  {sourceAccount?.currency ?? "RWF"}
+                </Text>
+              </View>
+            )}
 
             {/* Business */}
 

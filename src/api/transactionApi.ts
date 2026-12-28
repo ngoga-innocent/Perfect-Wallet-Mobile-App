@@ -16,6 +16,7 @@ export interface Transaction {
   transaction_type?: TransactionType;
 
   amount: string;
+  fee: string;
 
   category: string;
   category_id: number | null;
@@ -43,6 +44,7 @@ export interface CreateTransactionRequest {
   destination_account?: number | null;
   transaction_type: TransactionType;
   amount: string;
+  fee?: string;
   category?: string;
   category_id?: number | null;
   business?: number | null;
@@ -61,6 +63,8 @@ export interface TransactionQueryParams {
   business?: number;
   start_date?: string;
   end_date?: string;
+  search?: string;
+  ordering?: string;
   page?: number;
   page_size?: number;
 }
@@ -113,8 +117,53 @@ export const transactionApi = baseApi.injectEndpoints({
       query: (params) => ({
         url: "/transactions/",
         method: "GET",
-        params: params ?? {},
+        params: {
+          page: 1,
+          ...(params ?? {}),
+        },
       }),
+
+      /*
+       * Keep `page` out of the cache key so every page of the same
+       * filter/search/sort shares one cache entry. Moving between pages
+       * then appends to the list instead of replacing it.
+       */
+      serializeQueryArgs: ({ queryArgs }) => ({
+        account: queryArgs?.account,
+        destination_account: queryArgs?.destination_account,
+        transaction_type: queryArgs?.transaction_type,
+        category: queryArgs?.category,
+        category_id: queryArgs?.category_id,
+        business: queryArgs?.business,
+        start_date: queryArgs?.start_date,
+        end_date: queryArgs?.end_date,
+        search: queryArgs?.search,
+        ordering: queryArgs?.ordering,
+        page_size: queryArgs?.page_size,
+      }),
+
+      merge: (currentCache, newItems, { arg }) => {
+        if (!arg?.page || arg.page === 1) {
+          currentCache.results = newItems.results;
+        } else {
+          const existingIds = new Set(
+            currentCache.results.map((transaction) => transaction.id),
+          );
+
+          currentCache.results.push(
+            ...newItems.results.filter(
+              (transaction) => !existingIds.has(transaction.id),
+            ),
+          );
+        }
+
+        currentCache.count = newItems.count;
+        currentCache.next = newItems.next;
+        currentCache.previous = newItems.previous;
+      },
+
+      forceRefetch: ({ currentArg, previousArg }) =>
+        currentArg?.page !== previousArg?.page,
 
       providesTags: (result) =>
         result

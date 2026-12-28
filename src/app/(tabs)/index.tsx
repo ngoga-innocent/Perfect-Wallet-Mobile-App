@@ -429,6 +429,8 @@ export default function HomeScreen() {
               {data.recent_transactions.map((transaction, index) => {
                 const isIncome = transaction.type === "income";
                 const isExpense = transaction.type === "expense";
+                const fee = Number(transaction.fee ?? 0);
+                const showFee = fee > 0 && !isIncome;
 
                 return (
                   <AppView
@@ -464,18 +466,26 @@ export default function HomeScreen() {
                       </Text>
                     </AppView>
 
-                    <Text
-                      className={`font-bold ${
-                        isIncome
-                          ? "text-primary"
-                          : isExpense
-                            ? "text-orange"
-                            : "text-text dark:text-text-dark"
-                      }`}
-                    >
-                      {isIncome ? "+" : isExpense ? "-" : ""}
-                      RWF {formatAmount(transaction.amount)}
-                    </Text>
+                    <AppView className="items-end">
+                      <Text
+                        className={`font-bold ${
+                          isIncome
+                            ? "text-primary"
+                            : isExpense
+                              ? "text-orange"
+                              : "text-text dark:text-text-dark"
+                        }`}
+                      >
+                        {isIncome ? "+" : isExpense ? "-" : ""}
+                        RWF {formatAmount(transaction.amount)}
+                      </Text>
+
+                      {showFee && (
+                        <Text className="mt-0.5 text-[10px] font-medium text-orange">
+                          Fee: {formatAmount(String(fee))} RWF
+                        </Text>
+                      )}
+                    </AppView>
                   </AppView>
                 );
               })}
